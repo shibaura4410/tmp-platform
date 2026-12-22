@@ -1,94 +1,547 @@
 <!DOCTYPE html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
+<html lang="ja"><head><meta charset="utf-8"><title>折り板の強度計算</title>
+<meta name="description" content="折り筋を描いて、折った板の強さを調べる計算ツール。ドットと角度の表示に合わせて正確に線を引ける。山折り・谷折り・折り筋（跡）を描き、選んで反転や変更ができる。SVG・DXF・CP・FOLDの展開図や、下絵の画像も読み込める。上からと横からの力をかけると、たわみ、潰れ始める重さの目安、弱い場所の色分け、比較グラフが出る。ミウラ折り、波板、平らな板から始められる。origami strength simulator, Miura-ori calculator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TMPセル構造の台</title>
-<link rel="stylesheet" href="style.css?v=4">
-</head>
-<body>
-<header>
-  <h1>TMPセル構造の台</h1>
-  <nav id="tabs">
-    <button data-tab="model" class="on">3Dモデル</button>
-    <button data-tab="try">乗ってみる</button>
-    <button data-tab="test">強さを試す</button>
-    <button data-tab="build">作り方</button>
-    <button data-tab="parts">板の一覧</button>
-  </nav>
-</header>
-<div id="view"></div>
-<div id="err"></div>
-<div id="measureOut"></div>
-
-<section class="panel" id="p-model">
-  <div class="row"><span>畳み具合 γ = <b id="gv"></b></span><span id="state"></span></div>
-  <input id="g" type="range" min="0" max="1000" value="0">
-  <div class="row"><span id="dims"></span></div>
-  <div class="btns">
-    <button data-g="0.01">平らに畳む</button>
-    <button data-g="0.26">境目 0.26</button>
-    <button data-g="0.37">使う形 0.37</button>
-    <button id="play">動かす</button>
-    <button id="lines">折り線</button>
-    <button id="full">完成形</button>
-    <button id="measure">寸法を測る</button>
-  </div>
-  <div class="note" id="modeNote"></div>
-  <div class="legend" id="legend"></div>
-</section>
-
-<section class="panel hidden" id="p-try">
-  <h2>台に乗って降りる</h2>
-  <p>身長170 cmの人が、使う形（γ = 0.37）の台に乗り降りする様子です。大きさの感じをつかむためのもので、物理計算はしていません。</p>
-  <div class="btns"><button id="tryPlay">乗る</button><button id="tryReset">最初から</button></div>
-  <div class="note" id="tryNote"></div>
-</section>
-
-<section class="panel hidden" id="p-test">
-  <h2>天板に人が乗る（計算の目安）</h2>
-  <p>天板が、いちばん上の折り目の山12か所に乗っているとして、2.5 mmラワン合板（降伏20 MPa）で計算しました。目標の安全率は2です。</p>
-  <table>
-    <tr><th>荷重</th><th>安全率</th><th>最大の応力</th></tr>
-    <tr><td>片足100 kg、支えの真上</td><td class="ok">約11.8</td><td>1.68 MPa</td></tr>
-    <tr><td>片足150 kg、支えと支えの間</td><td class="ok">約4.6</td><td>4.35 MPa（角に集まる粗い値）</td></tr>
-  </table>
-  <div class="btns"><button data-load="0">100 kgの位置を見る</button><button data-load="1">150 kgの位置を見る</button><button id="hideTop">天板を隠す</button></div>
-  <p class="note">青い板が支え（折り目の山、「天板を隠す」で見えます）、赤い矢印が足の位置です。支えを固い物として計算したので、実際はもっと低いかもしれません。布ヒンジの強さは入っていないので、人が乗る前に、まず1列だけ作って重さをかけて確かめてください。設計は詳しい人にも見てもらってください。</p>
-</section>
-
-<section class="panel hidden wide" id="p-build">
-  <h2>作り方</h2>
-  <h3>材料</h3>
-  <ul>
-    <li>2.5 mmラワン合板（91 × 182 cm）2〜3枚。板416枚で約0.8 m²、上下の板で約1.4 m²。</li>
-    <li>布ヒンジ用の布テープ、木工用接着剤、ベルト2本、滑り止めシート（1 mm）。</li>
-  </ul>
-  <h3>手順</h3>
-  <ol>
-    <li><a href="cut_sheet.svg" target="_blank">板の形（実寸）</a>のとおりに合板を切ります。16種類・416枚です。枚数は「板の一覧」のタブにあります。</li>
-    <li>板どうしを布ヒンジでつなぎます。板のあいだは1 mm空けます。布は折ったときに閉じる側に貼ります（山折りは裏、谷折りは表）。</li>
-    <li>帯（1本8段）を4本作ります。</li>
-    <li>となりの帯と、平らな面どうしを貼り合わせます。セルが3・2・3列の8個になります。</li>
-    <li>下の板を作ります：470 × 270 mmを2枚重ねて5 mmにし、その上に折り目が入る溝を切った3枚（7.5 mm）を重ねます。</li>
-    <li>天板を作ります：460 × 250 mmで、溝を切った3枚（7.5 mm）の上に4枚（10 mm）を重ねます。上に滑り止めシートを貼ります。</li>
-    <li>セルを使う形（γ = 0.37）に開いて、下の折り目を下の板の溝に、上の折り目を天板の溝に入れます。</li>
-    <li>天板と下の板をベルト2本でつなぎます。</li>
-  </ol>
-  <h3>畳み方</h3>
-  <p>ベルトを外して天板を取り、セルを横に少し寄せて境目（γ = 0.26）より畳んだ側にします。上から押すと、約790 × 260 mm、厚さ約10 mmの板になります。上下の板は別に重ねます。畳むときに指をはさまないよう気をつけてください。</p>
-  <h3>3Dモデル</h3>
-  <p><a href="model/tmp_platform.stl">STL</a> ・ <a href="model/tmp_platform.step">STEP</a>（mm、使う形の完成形）</p>
-</section>
-
-<section class="panel hidden wide" id="p-parts">
-  <h2>板の一覧</h2>
-  <p>折り線のすき間を含めた寸法です。「裏返し」は同じ形を裏返して使う板です。<a href="panels.csv">CSV</a></p>
-  <div id="partsList"></div>
-</section>
-
-<script>addEventListener("error",e=>{document.getElementById("err").textContent="表示エラー: "+(e.message||e.error)});addEventListener("unhandledrejection",e=>{document.getElementById("err").textContent="表示エラー: "+(e.reason&&e.reason.message||e.reason)});</script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="app.js?v=4"></script>
-</body>
-</html>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171c);--ink:light-dark(#171a21,#eef0f4);--sub:light-dark(#555c69,#a9b0bd);--line:light-dark(#d5d9e0,#363b46);--soft:light-dark(#f1f2f5,#20242c);--m:light-dark(#d0271d,#ff7b70);--v:light-dark(#1b57cf,#7fabff);--warn:light-dark(#8a4b00,#ffc163);--btn:light-dark(#171a21,#eef0f4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.15;margin:0}h2{font-size:21px;margin:0 0 12px;line-height:1.3}p{margin:0}
+.w{max-width:1240px;margin:auto;padding:24px 16px}
+button,select,input{font:inherit;color:inherit}button{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer}
+button[aria-pressed=true],button.go{background:var(--btn);color:var(--bg);border-color:var(--btn)}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--v);outline-offset:2px}
+input[type=number],select{width:100%;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}input[type=range]{width:100%;height:32px;accent-color:var(--btn)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}[hidden]{display:none!important}.sub{color:var(--sub);font-size:14px}.two{display:grid;gap:24px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.f{display:grid;gap:12px 20px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}label{display:block;font-size:14px;color:var(--sub)}label b{color:var(--ink);float:right}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<header class="w" style="padding-bottom:8px"><h1>折り板の強度計算</h1><p class="sub" style="margin-top:8px">折り筋を描くと、上からと横からの力に対する強さを計算します。</p></header>
+<style>#ed{width:100%;display:block;touch-action:none;background:var(--soft);border-radius:6px;cursor:crosshair}#cv{width:100%;aspect-ratio:1;display:block;background:var(--soft);border-radius:6px;touch-action:none;cursor:grab}#tool button{padding:6px 11px}.bar{margin-bottom:10px;min-height:44px}#st{min-height:24px}</style>
+<main><section class="w"><div class="row" style="margin-bottom:16px" id="pre"><button data-p="miura">ミウラ折り</button><button data-p="wave">波板</button><button data-p="flat">平らな板から描く</button><button id="imb">展開図を読み込む</button><input type="file" id="imf" hidden></div>
+<div id="imp" hidden style="background:var(--soft);border-radius:6px;padding:16px;margin-bottom:20px"><h2>展開図の読み込み</h2><p id="ims" role="status" style="margin-bottom:12px"></p>
+<div id="imv" hidden class="two"><svg id="ipv" role="img" aria-label="読み込む展開図" style="width:100%;max-height:360px;background:var(--bg);border-radius:6px"></svg><div><p class="sub" style="margin-bottom:8px">線の種類が違っていたら直してください。</p><div class="f" id="img"></div><div class="f" style="margin-top:12px"><label for="ip">部品<select id="ip"></select></label><label for="ix">シートの幅（mm）<input id="ix" type="number" step="any" min="50" max="1000"></label></div><button id="ir" style="margin-top:12px">90°回す</button></div></div>
+<div id="imi" hidden class="two"><svg id="iiv" role="img" aria-label="下絵にする画像" style="width:100%;max-height:420px;touch-action:none;cursor:crosshair"></svg><div><p style="margin-bottom:12px">画像の上をドラッグして、シートの範囲を囲んでください。</p><label for="iw">囲んだ範囲の実際の幅（mm）<input id="iw" type="number" step="any" min="50" max="1000"></label></div></div>
+<div class="row" style="margin-top:16px"><button class="go" id="go">この展開図を使う</button><button id="ic">やめる</button></div></div>
+<div class="two"><div><h2>折り筋</h2><div class="row bar" id="tool"><button data-t="1" style="border-color:var(--m)">山折り</button><button data-t="-1" style="border-color:var(--v)">谷折り</button><button data-t="9" style="border-color:var(--ink)">折り筋</button><button data-t="3">選択</button><button data-t="2">角度</button><span style="flex-basis:100%;height:0"></span><button id="un" aria-label="元に戻す">戻す</button><button id="re" aria-label="やり直す">進む</button><button id="fa">全体を反転</button></div>
+<p id="rd" role="status" style="font-weight:700;min-height:3.2em;font-variant-numeric:tabular-nums"></p><svg id="ed" role="img" aria-label="折り筋の編集画面"></svg><div id="bgc" hidden class="row" style="margin-top:10px;flex-wrap:nowrap"><label for="bo" style="flex:1">下絵の濃さ<input type="range" id="bo" min="0" max="1" step="0.05" value="0.5"></label><button id="bx">下絵を消す</button></div><div class="row" id="sb" style="margin-top:10px;padding:10px;background:var(--soft);border-radius:6px"><b id="sc" style="flex-basis:100%;font-size:15px"></b><button data-o="flip">反転</button><button data-o="1">山にする</button><button data-o="-1">谷にする</button><button data-o="0">折り筋にする</button><button data-o="del">消す</button><button data-o="all">全部選ぶ</button><button data-o="none">選択をやめる</button></div><div class="two" style="gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px"><label for="gd">ドットの間隔<select id="gd"><option value="1">1mm</option><option value="2">2mm</option><option value="5">5mm</option><option value="10">10mm</option><option value="20">20mm</option></select></label><label for="as">線の角度をそろえる<select id="as"><option value="0">しない（ドットに合わせる）</option><option value="1">1°ごと</option><option value="5">5°ごと</option><option value="15">15°ごと</option><option value="22.5">22.5°ごと</option></select></label></div><p class="sub" id="hint" style="margin-top:8px"></p><details id="nl" style="margin-top:8px"><summary style="cursor:pointer;min-height:44px;padding-top:8px">数値で線を引く・直す</summary><div class="f" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label for="nx">始点 左から（mm）<input id="nx" type="number" step="any" value="0"></label><label for="ny">始点 下から（mm）<input id="ny" type="number" step="any" value="0"></label><label for="na">角度（°）<input id="na" type="number" step="any" value="75"></label><label for="nn">長さ（mm）<input id="nn" type="number" min="0" step="any" value="50"></label></div><p class="sub" style="margin:8px 0">角度は右向きを0°、上向きを90°とします。シートからはみ出す分は端で止めます。</p><div class="row"><button id="nm" style="border-color:var(--m)">山で追加</button><button id="nv" style="border-color:var(--v)">谷で追加</button><button id="nc" style="border-color:var(--ink)">折り筋で追加</button><button id="ne">選んだ線を直す</button></div></details><div id="bad" style="color:var(--warn);font-size:15px;margin-top:6px"></div></div>
+<div><h2>折った形</h2><div class="row bar" id="cm"><button data-c="vm">力の集中</button><button data-c="def">たわみ</button><button data-c="mode">潰れ方</button><button id="dr"></button></div>
+<canvas id="cv" role="img" aria-label="折った形の立体図。ドラッグで回転"></canvas><div class="row sub" style="margin-top:8px;flex-wrap:nowrap"><span id="k0">小</span><span style="flex:1;height:10px;border-radius:5px;background:linear-gradient(90deg,#3b6fb5,#8fc3d8,#f4e6a2,#ee9440,#c62f24)"></span><span id="k1">大</span></div><p class="sub">ドラッグで回転。変形は見やすく拡大しています。</p></div></div></section>
+<style>.res{background:var(--soft)}.big{font-size:clamp(34px,8vw,54px);font-weight:700;line-height:1.1}.big small{font-size:18px;font-weight:500}.res dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:12px 0 0}.res dt{color:var(--sub)}.res dd{margin:0;font-weight:700;text-align:right}.ng{color:var(--m);font-weight:700}</style>
+<section class="res"><div class="w"><p id="st" class="sub" role="status">計算中…</p><div class="two" id="out"></div></div></section>
+<section class="w"><h2>条件</h2><div class="f" id="num"></div><details style="margin-top:16px"><summary style="cursor:pointer;min-height:44px;padding-top:8px">材料と折り目のくわしい設定</summary><div class="f" id="num2"></div><p class="sub" style="margin-top:8px">PPの硬さは製品によって違います。はじめの値は一般的な目安です。「折り目のやわらかさ」は大きいほど折り目が曲がりやすく、ミシン目を入れた場合は大きめにします。</p></details></section>
+<style>.g svg{width:100%;height:280px;display:block}.g text{font-size:13px;fill:var(--sub)}.br{display:grid;grid-template-columns:7em 1fr 4.6em;gap:10px;align-items:center;margin:8px 0;font-size:15px}.br i{display:block;height:22px;border-radius:3px;background:var(--sub)}.br b{text-align:right}</style>
+<section class="w g"><div class="two"><div><h2>上からの力とたわみ</h2><svg id="g1" role="img" aria-label="上からの力とたわみのグラフ"></svg></div><div><h2>横からの力とたわみ</h2><svg id="g2" role="img" aria-label="横からの力とたわみのグラフ"></svg></div></div><p class="sub">実線は潰れ始めるまで、点線はその先です。点線の範囲は実際にはもっと大きくたわみます。</p></section>
+<section class="w"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">形ごとの比較</h2><button id="save">今の形を比較に追加</button></div><div class="two"><div><p class="sub">上から：潰れ始める重さ（kg）</p><div id="b1"></div></div><div><p class="sub">横から：潰れ始める重さ（kg）</p><div id="b2"></div></div></div><div id="sv" class="row" style="margin-top:8px"></div></section>
+<section class="w g"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">ミウラ折りの角度と強さ</h2><button id="sw">60〜85°を計算する</button></div><svg id="g3" role="img" aria-label="角度ごとの潰れ始める重さのグラフ"></svg><p class="sub">今のマスの数・大きさ・厚さで、角度だけを変えて比べます。描き足した線は含みません。</p></section>
+<section class="res"><div class="w"><h2>実験の値で補正する</h2><p class="sub" style="margin-bottom:12px">今表示している形で実験した結果を入れると、計算とのずれを補正係数にして、すべての形に反映します。空欄の項目は補正しません。</p><div class="f"><label for="e1">上から：潰れた重さ（kg）<input type="number" id="e1" min="0" step="any"></label><label for="e2">上から：今の力でのたわみ（mm）<input type="number" id="e2" min="0" step="any"></label><label for="e3">横から：潰れた重さ（kg）<input type="number" id="e3" min="0" step="any"></label><label for="e4">横から：今の力でのたわみ（mm）<input type="number" id="e4" min="0" step="any"></label></div><div class="row" style="margin-top:12px"><button class="go" id="cal">補正する</button><button id="cal0">補正をやめる</button><span id="calm"></span></div></div></section>
+<section class="w"><h2>結果を読むときの注意</h2><ul style="padding-left:1.2em;max-width:44em;margin:0"><li>形や角度を比べるための目安です。人が乗るものの安全確認には使えません。</li><li>「潰れ始める重さ」は、面が波打ち始める重さか、材料が耐えられなくなる重さの小さいほうです。横からの力では、高さの1割までたわむ重さも限界に含めます。実物は折りのゆがみなどで、これより弱くなることがあります。</li><li>上下の端は台で支え、左右の端は自由な状態です。力は全体に均等にかかるとします。熱や、長く置いたときの変形は含みません。</li><li>折り筋（跡）は、平らなまま曲がりやすくなった線として計算します。やわらかさは山折り・谷折りの線と同じです。</li><li>折った面どうしがぶつかるかどうかは調べていません。立体図で確かめてください。</li></ul></section></main>
+<script id="eng">
+// 折り板の計算エンジン（単位：mm, N, MPa）
+function Engine(){
+const S={};
+const RAD=Math.PI/180;
+// ---- ミウラ折りの寸法比 ----
+S.ratio=(gam,th)=>{const s=Math.sin(th*RAD)*Math.sin(gam*RAD),L=Math.sqrt(1-s*s);
+  if(gam>=89.9)return{L,S:1,V:0,H:s};
+  const k=Math.cos(th*RAD)*Math.tan(gam*RAD),q=Math.sqrt(1+k*k);return{L,S:k/q/Math.sin(gam*RAD),V:1/q,H:s}};
+// ---- 決まった形の折り筋。戻り値：シート寸法と線（座標は0〜1） ----
+S.preset=o=>{const{kind,W,H,gam:g0,th,m,n}=o;
+  if(kind==='flat')return{sw:W,sh:H,lines:[]};
+  const gam=kind==='wave'?90:g0,r=S.ratio(gam,th),sw=W/r.L,sh=H/r.S,rows=kind==='wave'?1:n,a=sw/m,bh=sh/rows,v=gam>=89.9?0:bh/Math.tan(gam*RAD);
+  const px=(i,j)=>i*a+(j%2?v/2:-v/2),t=[Math.cos(th*RAD)*Math.tan(gam*RAD)];
+  const e1=s=>[r.L,0,s*r.H],e2=s=>gam>=89.9?[0,1,0]:[s*r.V,t[0]*r.V,0];
+  const cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nz=a=>{const l=Math.hypot(...a);return a.map(x=>x/l)};
+  const ang=(p,q)=>Math.acos(Math.max(-1,Math.min(1,p[0]*q[0]+p[1]*q[1]+p[2]*q[2])));
+  const rz=ang(nz(cr(e1(1),e2(1))),nz(cr(e1(-1),e2(1)))),rs=ang(nz(cr(e1(1),e2(1))),nz(cr(e1(1),e2(-1))));
+  const out=[],add=(x1,y1,x2,y2,mv,rho)=>{ // 左右の端で切る
+    let t0=0,t1=1;const dx=x2-x1;
+    if(Math.abs(dx)<1e-9){if(x1<=1e-6||x1>=sw-1e-6)return}
+    else{let p=(0-x1)/dx,q=(sw-x1)/dx;if(p>q)[p,q]=[q,p];t0=Math.max(t0,p);t1=Math.min(t1,q);if(t1-t0<1e-6)return}
+    out.push({x1:(x1+dx*t0)/sw,y1:(y1+(y2-y1)*t0)/sh,x2:(x1+dx*t1)/sw,y2:(y1+(y2-y1)*t1)/sh,mv,rho})};
+  for(let i=1;i<m;i++)for(let j=0;j<rows;j++)add(px(i,j),j*bh,px(i,j+1),(j+1)*bh,i%2?1:-1,rz);
+  for(let j=1;j<rows;j++)for(let i=0;i<m;i++)add(i?px(i,j):0,j*bh,i===m-1?sw:px(i+1,j),j*bh,(i+j)%2?-1:1,rs);
+  return{sw,sh,lines:out}};
+// ---- 線どうしの交点で分割して、点と線分にする ----
+// 外形（省略時は長方形）。out は {x1,y1,x2,y2} の並びで、座標は0〜1
+S.inside=(out,x,y)=>{if(!out)return x>0&&x<1&&y>0&&y<1;let c=false;for(const s of out)if((s.y1>y)!==(s.y2>y)&&x<s.x1+(y-s.y1)/(s.y2-s.y1)*(s.x2-s.x1))c=!c;return c};
+S.graph=(lines,sw,sh,out)=>{
+  const tol=Math.max(sw,sh)*2e-3,P=[],pt=(x,y)=>{x=Math.min(sw,Math.max(0,x));y=Math.min(sh,Math.max(0,y));
+    if(x<tol)x=0;if(x>sw-tol)x=sw;if(y<tol)y=0;if(y>sh-tol)y=sh;
+    for(let i=0;i<P.length;i++)if(Math.hypot(P[i][0]-x,P[i][1]-y)<tol)return i;P.push([x,y]);return P.length-1};
+  if(!out)[[0,0],[sw,0],[sw,sh],[0,sh]].forEach(p=>pt(...p));
+  const onE=(x,y)=>!out?(x<tol||x>sw-tol||y<tol||y>sh-tol):out.some(s=>{const ax=s.x1*sw,ay=s.y1*sh,dx=s.x2*sw-ax,dy=s.y2*sh-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-ax-t*dx,y-ay-t*dy)<tol});
+  let L=[];lines.forEach((l,k)=>{const a=pt(l.x1*sw,l.y1*sh),b=pt(l.x2*sw,l.y2*sh);if(a!==b)L.push({a,b,k,mv:l.mv,rho:l.rho})});
+  if(out)for(const s of out){const a=pt(s.x1*sw,s.y1*sh),b=pt(s.x2*sw,s.y2*sh);if(a!==b)L.push({a,b,k:-1,mv:0,rho:0})}
+  else for(let k=0;k<4;k++)L.push({a:k,b:(k+1)%4,k:-1,mv:0,rho:0});
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
+    const p=P[L[i].a],q=P[L[i].b],r=P[L[j].a],s=P[L[j].b],dx=q[0]-p[0],dy=q[1]-p[1],ex=s[0]-r[0],ey=s[1]-r[1],d=dx*ey-dy*ex;
+    if(Math.abs(d)<1e-6)continue;const u=((r[0]-p[0])*ey-(r[1]-p[1])*ex)/d,v=((r[0]-p[0])*dy-(r[1]-p[1])*dx)/d;
+    if(u>-1e-9&&u<1+1e-9&&v>-1e-9&&v<1+1e-9)pt(p[0]+u*dx,p[1]+u*dy)}
+  const seg=new Map();
+  for(const l of L){const p=P[l.a],q=P[l.b],len=Math.hypot(q[0]-p[0],q[1]-p[1]),on=[];
+    P.forEach((r,i)=>{const t=((r[0]-p[0])*(q[0]-p[0])+(r[1]-p[1])*(q[1]-p[1]))/len/len,d=Math.abs((r[0]-p[0])*(q[1]-p[1])-(r[1]-p[1])*(q[0]-p[0]))/len;
+      if(i===l.a)on.push([0,i]);else if(i===l.b)on.push([1,i]);else if(t>0&&t<1&&d<tol)on.push([t,i])});
+    on.sort((a,b)=>a[0]-b[0]);
+    for(let i=0;i+1<on.length;i++){const a=on[i][1],b=on[i+1][1],key=Math.min(a,b)+'_'+Math.max(a,b),x=(P[a][0]+P[b][0])/2,y=(P[a][1]+P[b][1])/2;
+      const edge=l.k<0||onE(x,y);if(out&&!edge&&!S.inside(out,x/sw,y/sh))continue;
+      if(!seg.has(key)||(!edge&&l.k>=0&&(l.mv||!seg.get(key).mv)))seg.set(key,edge?{a,b,mv:0,rho:0,k:-1}:{a,b,mv:l.mv,rho:l.rho,k:l.k})}}
+  const use=new Map(),Q=[],id=i=>{if(!use.has(i)){use.set(i,Q.length);Q.push(P[i])}return use.get(i)},sg=[...seg.values()].map(s=>({...s,a:id(s.a),b:id(s.b)}));
+  return{P:Q,seg:sg,out,edge:Q.map(p=>onE(p[0],p[1]))}};
+// ---- 平らに折れるかの確認（川崎・前川の条件） ----
+S.check=(g,sw,sh)=>{const bad=[];g.P.forEach((p,i)=>{if(g.edge[i])return;
+  const e=g.seg.filter(s=>s.k>=0&&s.mv&&(s.a===i||s.b===i)).map(s=>{const q=g.P[s.a===i?s.b:s.a];return{t:Math.atan2(q[1]-p[1],q[0]-p[0]),mv:s.mv}}).sort((a,b)=>a.t-b.t);
+  if(!e.length)return;let why='';
+  if(e.length===1)why='線が途中で止まっています';
+  else if(e.length===2){const d=Math.abs(e[1].t-e[0].t);if(Math.abs(d-Math.PI)>.03)why='折り筋が途中で曲がっています';else if(e[0].mv!==e[1].mv)why='1本の線の途中で山と谷が変わっています'}
+  else if(e.length%2)why='集まる線の数が奇数です';
+  else{let s=0;e.forEach((x,k)=>{let d=(e[(k+1)%e.length].t-x.t+2*Math.PI)%(2*Math.PI);s+=k%2?-d:d});
+    if(Math.abs(s)>.06)why='角度が合わず、きれいに畳めません';else if(Math.abs(e.reduce((a,x)=>a+x.mv,0))!==2)why='山と谷の数が合いません（差が2本必要）';
+    else if(e.length===4){const w=e.map((x,k)=>(e[(k+1)%4].t-x.t+2*Math.PI)%(2*Math.PI)),m=Math.min(...w),k=w.findIndex(v=>v<m+.02),eq=w.map(v=>v<m+.02),c=eq.filter(Boolean).length;
+      if(c===1&&e[k].mv===e[(k+1)%4].mv)why='一番せまい角の両側は、山と谷にする必要があります';
+      if(c===2)for(let i=0;i<4;i++)if(eq[i]&&eq[(i+1)%4]&&Math.abs(e[i].mv+e[(i+1)%4].mv+e[(i+2)%4].mv)!==1)why='山と谷の組み合わせが合いません'}}
+  if(why)bad.push({x:p[0]/sw,y:p[1]/sh,why})});return bad};
+// ---- 角度の指定がない折り筋へ、つじつまの合う曲げ角を割り当てる（4本が集まる点の関係式） ----
+S.assign=(g,th)=>{const n=g.seg.length,link=Array.from({length:n},()=>[]),con=(i,j,p)=>{if(p>1e-3){link[i].push([j,p]);link[j].push([i,1/p])}};
+  g.P.forEach((p,v)=>{if(g.edge[v])return;const e=[];g.seg.forEach((s,i)=>{if(s.k>=0&&s.mv&&(s.a===v||s.b===v)){const q=g.P[s.a===v?s.b:s.a];e.push({i,mv:s.mv,t:Math.atan2(q[1]-p[1],q[0]-p[0])})}});e.sort((a,b)=>a.t-b.t);
+    if(e.length===2)con(e[0].i,e[1].i,1);
+    if(e.length===4){const w=e.map((x,k)=>(e[(k+1)%4].t-x.t+2*Math.PI)%(2*Math.PI)),m=e.reduce((s,x)=>s+x.mv,0);if(Math.abs(w[0]+w[2]-Math.PI)>.03||Math.abs(m)!==2)return;
+      const k=e.findIndex(x=>x.mv===-m/2),al=w[(k+3)%4],be=w[k],r=Math.cos((al+be)/2)/Math.cos((al-be)/2);con(e[k].i,e[(k+2)%4].i,1);con(e[(k+1)%4].i,e[(k+3)%4].i,1);con(e[(k+1)%4].i,e[k].i,r)}});
+  const f=new Float64Array(n);for(let i=0;i<n;i++)if(!f[i]&&g.seg[i].k>=0&&g.seg[i].mv){f[i]=1;const c=[i];for(let h=0;h<c.length;h++)for(const[j,p]of link[c[h]])if(!f[j]){f[j]=f[c[h]]*p;c.push(j)}const m=Math.max(...c.map(j=>f[j]));c.forEach(j=>f[j]/=m)}
+  g.seg.forEach((s,i)=>{if(s.rho==null&&s.mv)s.rho=2*Math.atan(Math.tan(th*RAD)*f[i])})};
+// ---- 三角形分割 ----
+let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+function delaunay(P){const n=P.length;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of P){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+  const s=Math.max(x1-x0,y1-y0),Q=P.map(p=>[p[0]+(rnd()-.5)*s*2e-6,p[1]+(rnd()-.5)*s*2e-6]);
+  const cx=(x0+x1)/2,cy=(y0+y1)/2;Q.push([cx-60*s,cy-50*s],[cx+60*s,cy-50*s],[cx,cy+80*s]);
+  const mk=(a,b,c)=>{const A=Q[a],B=Q[b],C=Q[c],bx=B[0]-A[0],by=B[1]-A[1],dx=C[0]-A[0],dy=C[1]-A[1],d=2*(bx*dy-by*dx),bb=bx*bx+by*by,cc=dx*dx+dy*dy,ux=(dy*bb-by*cc)/d,uy=(bx*cc-dx*bb)/d;return{v:[a,b,c],x:A[0]+ux,y:A[1]+uy,r:ux*ux+uy*uy}};
+  let T=[mk(n,n+1,n+2)];
+  for(let i=0;i<n;i++){const p=Q[i],E=new Map(),keep=[];
+    for(const t of T){const dx=t.x-p[0],dy=t.y-p[1];if(dx*dx+dy*dy<t.r){for(let k=0;k<3;k++){const a=t.v[k],b=t.v[(k+1)%3],r=b*1e5+a;if(E.has(r))E.delete(r);else E.set(a*1e5+b,[a,b])}}else keep.push(t)}
+    T=keep;for(const[a,b]of E.values())T.push(mk(a,b,i))}
+  return T.map(t=>t.v).filter(v=>v[0]<n&&v[1]<n&&v[2]<n).filter(v=>{const[a,b,c]=v.map(i=>P[i]);return(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>s*s*2e-6})}
+S.mesh=(g,sw,sh,h)=>{seed=7;const P=g.P.map(p=>p.slice()),seg=[];
+  for(const s of g.seg){const A=g.P[s.a],B=g.P[s.b],k=h?Math.max(1,Math.round(Math.hypot(B[0]-A[0],B[1]-A[1])/h)):1;let pr=s.a;
+    for(let i=1;i<=k;i++){let q=s.b;if(i<k){P.push([A[0]+(B[0]-A[0])*i/k,A[1]+(B[1]-A[1])*i/k]);q=P.length-1}seg.push({a:pr,b:q,mv:s.mv,rho:s.rho,k:s.k});pr=q}}
+  if(h){const hy=h*.866;let r=0;for(let y=hy;y<sh-.4*h;y+=hy,r++)for(let x=(r%2?h:h/2);x<sw-.4*h;x+=h){let ok=!g.out||S.inside(g.out,x/sw,y/sh);
+      for(const s of g.seg){const A=g.P[s.a],B=g.P[s.b],dx=B[0]-A[0],dy=B[1]-A[1],t=Math.max(0,Math.min(1,((x-A[0])*dx+(y-A[1])*dy)/(dx*dx+dy*dy)));if(Math.hypot(x-A[0]-t*dx,y-A[1]-t*dy)<.6*h){ok=false;break}}
+      if(ok)P.push([x,y])}}
+  let T,sg=seg;const onB=(a,b)=>[0,1].some(z=>{const m=z?sh:sw,p=P[a][z],q=P[b][z];return(p<1e-6&&q<1e-6)||(p>m-1e-6&&q>m-1e-6)});
+  for(let it=0;it<8;it++){T=delaunay(P);const E=new Set();for(const t of T)for(let k=0;k<3;k++){const a=t[k],b=t[(k+1)%3];E.add(Math.min(a,b)*1e5+Math.max(a,b))}
+    const nx=[];let miss=0;for(const s of sg){if(E.has(Math.min(s.a,s.b)*1e5+Math.max(s.a,s.b))||(s.k<0&&onB(s.a,s.b)))nx.push(s);else{miss++;P.push([(P[s.a][0]+P[s.b][0])/2,(P[s.a][1]+P[s.b][1])/2]);const c=P.length-1;nx.push({...s,b:c},{...s,a:c})}}
+    sg=nx;if(!miss)break}
+  if(g.out)T=T.filter(t=>S.inside(g.out,(P[t[0]][0]+P[t[1]][0]+P[t[2]][0])/3/sw,(P[t[0]][1]+P[t[1]][1]+P[t[2]][1])/3/sh));
+  return{P,T,seg:sg}};
+// ---- 折った形を求める（辺の長さを保ち、折り目を目標の角度へ） ----
+S.fold=(M,th)=>{const n=M.P.length,key=(a,b)=>Math.min(a,b)*1e5+Math.max(a,b),E=new Map();
+  for(const t of M.T)for(let k=0;k<3;k++){const a=t[k],b=t[(k+1)%3],c=t[(k+2)%3],q=key(a,b);if(!E.has(q))E.set(q,{a,b,c:[]});const e=E.get(q);if(e.a===a)e.c.unshift(c);else e.c.push(c)}
+  const C=new Map();for(const s of M.seg)if(s.k>=0)C.set(key(s.a,s.b),s.mv*(s.rho==null?2*th*RAD:s.rho));
+  const bars=[],hin=[];for(const[q,e]of E){const l=Math.hypot(M.P[e.a][0]-M.P[e.b][0],M.P[e.a][1]-M.P[e.b][1]);bars.push([e.a,e.b,l]);if(e.c.length===2)hin.push([e.a,e.b,e.c[0],e.c[1],l,C.has(q)?C.get(q):0,C.has(q)?1:60])}
+  const N=3*n,x=new Float64Array(N);M.P.forEach((p,i)=>{x[3*i]=p[0];x[3*i+1]=p[1]});
+  const last=new Float64Array(hin.length),ka=3000;
+  const f=(x,g,s,upd)=>{g.fill(0);let e=0;
+    for(const[a,b,l]of bars){const A=3*a,B=3*b,dx=x[B]-x[A],dy=x[B+1]-x[A+1],dz=x[B+2]-x[A+2],L=Math.sqrt(dx*dx+dy*dy+dz*dz),d=(L-l)/l;e+=.5*ka*l*d*d;const k=ka*d/L;g[A]-=k*dx;g[A+1]-=k*dy;g[A+2]-=k*dz;g[B]+=k*dx;g[B+1]+=k*dy;g[B+2]+=k*dz}
+    for(let h=0;h<hin.length;h++){const[a,b,c,d,l,t,k]=hin[h],A=3*a,B=3*b,I=3*c,J=3*d;
+      const ex=x[B]-x[A],ey=x[B+1]-x[A+1],ez=x[B+2]-x[A+2],L=Math.sqrt(ex*ex+ey*ey+ez*ez);
+      const px=x[I]-x[A],py=x[I+1]-x[A+1],pz=x[I+2]-x[A+2],qx=x[J]-x[A],qy=x[J+1]-x[A+1],qz=x[J+2]-x[A+2];
+      let n1=[ey*pz-ez*py,ez*px-ex*pz,ex*py-ey*px],n2=[qy*ez-qz*ey,qz*ex-qx*ez,qx*ey-qy*ex];
+      const s1=n1[0]**2+n1[1]**2+n1[2]**2,s2=n2[0]**2+n2[1]**2+n2[2]**2;
+      const cs=n1[0]*n2[0]+n1[1]*n2[1]+n1[2]*n2[2],sn=((n1[1]*n2[2]-n1[2]*n2[1])*ex+(n1[2]*n2[0]-n1[0]*n2[2])*ey+(n1[0]*n2[1]-n1[1]*n2[0])*ez)/L;
+      let ph=-Math.atan2(sn,cs);while(ph-last[h]>Math.PI)ph-=2*Math.PI;while(ph-last[h]<-Math.PI)ph+=2*Math.PI;if(upd)last[h]=ph;
+      const r=ph-t*s,w=k*l;e+=.5*w*r*r;const m=w*r;
+      // dph/dc = +L n1/|n1|^2（山折りを正にする向き）
+      const u=L/s1,v=L/s2,tc=(px*ex+py*ey+pz*ez)/L/L,td=(qx*ex+qy*ey+qz*ez)/L/L;
+      for(let z=0;z<3;z++){const gc=u*n1[z],gd=v*n2[z];g[I+z]+=m*gc;g[J+z]+=m*gd;g[A+z]-=m*((1-tc)*gc+(1-td)*gd);g[B+z]-=m*(tc*gc+td*gd)}}
+    return e};
+  S._f=f;S._hin=hin;
+  const dot=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
+  let g=new Float64Array(N),gn=new Float64Array(N),xn=new Float64Array(N);const steps=8;
+  for(let st=1;st<=steps;st++){const s=st/steps;let e=f(x,g,s,true),Sx=[],Yx=[],R=[];
+    for(let it=0;it<(st===steps?900:250);it++){const q=Float64Array.from(g),al=[];
+      for(let i=Sx.length-1;i>=0;i--){al[i]=R[i]*dot(Sx[i],q);for(let z=0;z<N;z++)q[z]-=al[i]*Yx[i][z]}
+      const sc=Sx.length?1/(R[R.length-1]*dot(Yx[Yx.length-1],Yx[Yx.length-1])):1/ka;for(let z=0;z<N;z++)q[z]*=sc;
+      for(let i=0;i<Sx.length;i++){const b=R[i]*dot(Yx[i],q);for(let z=0;z<N;z++)q[z]+=(al[i]-b)*Sx[i][z]}
+      let gd=-dot(g,q);if(gd>=0){Sx=[];Yx=[];R=[];for(let z=0;z<N;z++)q[z]=g[z]/ka;gd=-dot(g,q)}
+      let mx=0;for(let z=0;z<N;z++)mx=Math.max(mx,Math.abs(q[z]));let a=Math.min(1,4/mx),en,ok=false;
+      for(let k=0;k<30;k++){for(let z=0;z<N;z++)xn[z]=x[z]-a*q[z];en=f(xn,gn,s);if(en<=e+1e-4*a*gd){ok=true;break}a*=.5}
+      if(!ok)break;const sv=new Float64Array(N),yv=new Float64Array(N);for(let z=0;z<N;z++){sv[z]=xn[z]-x[z];yv[z]=gn[z]-g[z]}
+      const sy=dot(sv,yv);if(sy>1e-12){Sx.push(sv);Yx.push(yv);R.push(1/sy);if(Sx.length>12){Sx.shift();Yx.shift();R.shift()}}
+      const de=e-en;x.set(xn);e=f(x,g,s,true);if(de<1e-9*(1+e))break}}
+  let str=0,err=0,tot=0,bend=0;for(const[a,b,l]of bars)str=Math.max(str,Math.abs(Math.hypot(x[3*b]-x[3*a],x[3*b+1]-x[3*a+1],x[3*b+2]-x[3*a+2])-l)/l);
+  hin.forEach((h,i)=>{if(h[5]){err+=Math.abs(last[i]-h[5])*h[4];tot+=Math.abs(h[5])*h[4]}else if(h[6]!==1)bend=Math.max(bend,Math.abs(last[i]))});
+  return{X:x,strain:str,angErr:tot?err/tot:0,bend}};
+// ---- 細かい網を、折った形の上へ移す ----
+S.map=(C,X,F)=>{const n=F.P.length,Y=new Float64Array(3*n);
+  for(let i=0;i<n;i++){const p=F.P[i];let best=null,bd=-1e9;for(const t of C.T){const[a,b,c]=t.map(k=>C.P[k]),d=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),u=((p[0]-a[0])*(c[1]-a[1])-(p[1]-a[1])*(c[0]-a[0]))/d,v=((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))/d,m=Math.min(u,v,1-u-v);if(m>bd){bd=m;best=[t,1-u-v,u,v];if(m>=0)break}}
+    for(let z=0;z<3;z++)Y[3*i+z]=best[1]*X[3*best[0][0]+z]+best[2]*X[3*best[0][1]+z]+best[3]*X[3*best[0][2]+z]}
+  return Y};
+// ---- DKT曲げ三角形 + 平面応力三角形 ----
+function dktB(x,y,xi,et,A2){const ed=[[1,2],[2,0],[0,1]].map(([i,j])=>{const X=x[i]-x[j],Y=y[i]-y[j],l=X*X+Y*Y;return{a:-X/l,b:.75*X*Y/l,c:(.25*X*X-.5*Y*Y)/l,d:-Y/l,e:(.25*Y*Y-.5*X*X)/l}});
+  const z=1-xi-et,dx=[-3+4*xi+4*et,4*xi-1,0],dy=[-3+4*xi+4*et,0,4*et-1],mx=[4*et,-4*et,4*(z-xi)],my=[4*xi,4*(z-et),-4*xi];
+  const h=(N,M)=>{const X=[],Y=[];for(let i=0;i<3;i++){const p=(i+2)%3,q=(i+1)%3,P=ed[p],Q=ed[q];X.push(1.5*(P.a*M[p]-Q.a*M[q]),P.b*M[p]+Q.b*M[q],N[i]-P.c*M[p]-Q.c*M[q]);Y.push(1.5*(P.d*M[p]-Q.d*M[q]),-N[i]+P.e*M[p]+Q.e*M[q],-(P.b*M[p]+Q.b*M[q]))}return[X,Y]};
+  const[Hx1,Hy1]=h(dx,mx),[Hx2,Hy2]=h(dy,my),y31=y[2]-y[0],y12=y[0]-y[1],x31=x[2]-x[0],x12=x[0]-x[1],B=[[],[],[]];
+  for(let i=0;i<9;i++){const Xx=(y31*Hx1[i]+y12*Hx2[i])/A2,Xy=(-x31*Hx1[i]-x12*Hx2[i])/A2,Yx=(y31*Hy1[i]+y12*Hy2[i])/A2,Yy=(-x31*Hy1[i]-x12*Hy2[i])/A2;B[0][i]=Xx;B[1][i]=Yy;B[2][i]=Xy+Yx}return B}
+// ---- 構造計算本体 ----
+S.solve=(F,Y,o)=>{const{t,E,nu,crease,frame,dir,load,sw,sh}=o,n=F.P.length,D=E*t**3/12/(1-nu*nu),Em=E/(1-nu*nu);
+  const key=(a,b)=>Math.min(a,b)*1e5+Math.max(a,b),cs=new Set();for(const s of F.seg)if(s.k>=0)cs.add(key(s.a,s.b));
+  // 折り目の左右で回転を分ける
+  const inc=Array.from({length:n},()=>[]);F.T.forEach((T,i)=>T.forEach((a,k)=>inc[a].push([i,k])));
+  const rg=F.T.map(()=>[0,0,0]);let ng=0;const gNode=[];
+  for(let a=0;a<n;a++){const L=inc[a],id=L.map(()=>-1);for(let i=0;i<L.length;i++)if(id[i]<0){const g=ng++;gNode.push(a);const st=[i];id[i]=g;while(st.length){const c=st.pop(),Tc=F.T[L[c][0]];for(let j=0;j<L.length;j++)if(id[j]<0){const sh_=F.T[L[j][0]].find(v=>v!==a&&Tc.includes(v));if(sh_!==undefined&&!cs.has(key(a,sh_))){id[j]=g;st.push(j)}}}}
+    L.forEach(([ti,k],i)=>rg[ti][k]=id[i])}
+  const eps=1e-6*Math.max(sw,sh),top=F.P.map(p=>p[1]>sh-eps),bot=F.P.map(p=>p[1]<eps);
+  // 番号の並べ替え（幅優先）
+  const adj=Array.from({length:n},()=>new Set());for(const T of F.T)for(const a of T)for(const b of T)if(a!==b)adj[a].add(b);
+  let s0=0;for(let i=0;i<n;i++)if(F.P[i][0]+F.P[i][1]*.01<F.P[s0][0]+F.P[s0][1]*.01)s0=i;
+  const rank=F.P.map((p,i)=>i).sort((a,b)=>sw<=sh?F.P[a][1]-F.P[b][1]:F.P[a][0]-F.P[b][0]),ord=[];const seen=new Uint8Array(n);
+  let q=rank.filter(i=>sw<=sh?F.P[i][1]<eps:F.P[i][0]<eps);q.forEach(i=>seen[i]=1);
+  for(let h=0;h<q.length;h++){const a=q[h];ord.push(a);[...adj[a]].sort((u,v)=>adj[u].size-adj[v].size).forEach(b=>{if(!seen[b]){seen[b]=1;q.push(b)}})}
+  for(let i=0;i<n;i++)if(!seen[i])ord.push(i);
+  ord.reverse();
+  const grp=Array.from({length:n},()=>[]);gNode.forEach((a,g)=>grp[a].push(g));
+  const ud=new Int32Array(3*n).fill(-1),rd=new Int32Array(3*ng).fill(-1);let nd=0;
+  const topY=dir==='top';
+  for(const a of ord){for(let z=0;z<3;z++){let fix=false;
+      if(z===1){if(bot[a])fix=true;if(topY&&top[a])continue}
+      if(z===2&&(top[a]||bot[a]))fix=true;
+      if(z===0&&(top[a]||bot[a])&&frame)fix=true;
+      if(!fix)ud[3*a+z]=nd++}
+    for(const g of grp[a])for(let z=0;z<3;z++)rd[3*g+z]=nd++}
+  if(topY){const m=nd++;for(let a=0;a<n;a++)if(top[a])ud[3*a+1]=m}
+  const els=F.T.map((T,ti)=>{const p=T.map(a=>[Y[3*a],Y[3*a+1],Y[3*a+2]]),sb=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)},dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+    const e1=nm(sb(p[1],p[0])),N=cr(sb(p[1],p[0]),sb(p[2],p[0])),e3=nm(N),e2=cr(e3,e1),x=p.map(v=>dt(sb(v,p[0]),e1)),y=p.map(v=>dt(sb(v,p[0]),e2)),A2=Math.hypot(...N);
+    const dof=[];for(let k=0;k<3;k++){for(let z=0;z<3;z++)dof.push(ud[3*T[k]+z]);for(let z=0;z<3;z++)dof.push(rd[3*rg[ti][k]+z])}
+    const b=[y[1]-y[2],y[2]-y[0],y[0]-y[1]].map(v=>v/A2),c=[x[2]-x[1],x[0]-x[2],x[1]-x[0]].map(v=>v/A2);
+    return{R:[e1,e2,e3],x,y,A2,dof,b,c}});
+  // スカイライン行列
+  const first=new Int32Array(nd);for(let i=0;i<nd;i++)first[i]=i;
+  const hinge=[];const te=new Map();F.T.forEach((T,ti)=>{for(let k=0;k<3;k++){const a=T[k],b=T[(k+1)%3],q=key(a,b);if(cs.has(q)){if(!te.has(q))te.set(q,[]);te.get(q).push([ti,k])}}});
+  const kc=D/(crease*t); // 折り目の回転ばね（単位長さあたり）
+  for(const[,v]of te)if(v.length===2){const[[ti,k],[tj,l]]=v,T=F.T[ti],a=T[k],b=T[(k+1)%3],d=[0,1,2].map(z=>Y[3*b+z]-Y[3*a+z]),L=Math.hypot(...d),u=d.map(v=>v/L);const o=F.T[tj];
+    for(const nd_ of[a,b]){const g1=rg[ti][T.indexOf(nd_)],g2=rg[tj][o.indexOf(nd_)];if(g1!==g2)hinge.push({dof:[0,1,2].map(z=>rd[3*g1+z]).concat([0,1,2].map(z=>rd[3*g2+z])),v:[...u,...u.map(q=>-q)],k:kc*L/2})}}
+  const reg=ds=>{let m=1e9;for(const d of ds)if(d>=0&&d<m)m=d;for(const d of ds)if(d>=0&&m<first[d])first[d]=m};
+  els.forEach(e=>reg(e.dof));hinge.forEach(h=>reg(h.dof));
+  const ptr=new Float64Array(nd+1);for(let i=0;i<nd;i++)ptr[i+1]=ptr[i]+i-first[i]+1;
+  const K=new Float64Array(ptr[nd]),at=(i,j)=>ptr[i]+j-first[i];
+  const GP=[[1/6,1/6],[2/3,1/6],[1/6,2/3]];
+  const kz=1e-3*D;
+  const addK=(dof,k)=>{const m=dof.length;for(let i=0;i<m;i++){const I=dof[i];if(I<0)continue;for(let j=0;j<m;j++){const J=dof[j];if(J<0||J>I)continue;K[at(I,J)]+=k[i*m+j]}}};
+  const rot=(e,kl)=>{const o=new Float64Array(324),R=e.R;for(let a=0;a<6;a++)for(let b=0;b<6;b++)for(let i=0;i<3;i++)for(let j=0;j<3;j++){let s=0;for(let p=0;p<3;p++)for(let q=0;q<3;q++)s+=R[p][i]*kl[(3*a+p)*18+3*b+q]*R[q][j];o[(3*a+i)*18+3*b+j]=s}return o};
+  for(const e of els){const k=new Float64Array(324),A=e.A2/2,G=(1-nu)/2;
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++){const f=A*t*Em,b=e.b,c=e.c;k[(6*i)*18+6*j]+=f*(b[i]*b[j]+G*c[i]*c[j]);k[(6*i)*18+6*j+1]+=f*(nu*b[i]*c[j]+G*c[i]*b[j]);k[(6*i+1)*18+6*j]+=f*(nu*c[i]*b[j]+G*b[i]*c[j]);k[(6*i+1)*18+6*j+1]+=f*(c[i]*c[j]+G*b[i]*b[j])}
+    for(const[xi,et]of GP){const B=dktB(e.x,e.y,xi,et,e.A2),w=e.A2/6*D;for(let i=0;i<9;i++)for(let j=0;j<9;j++){const v=w*(B[0][i]*(B[0][j]+nu*B[1][j])+B[1][i]*(nu*B[0][j]+B[1][j])+G*B[2][i]*B[2][j]);k[(6*(i/3|0)+2+i%3)*18+6*(j/3|0)+2+j%3]+=v}}
+    for(let i=0;i<3;i++)k[(6*i+5)*19]+=kz;
+    addK(e.dof,rot(e,k))}
+  for(const h of hinge)addK(h.dof,h.v.flatMap(a=>h.v.map(b=>h.k*a*b)));
+  for(let i=0;i<nd;i++)K[at(i,i)]*=1+1e-10;
+  for(let a=0;a<n;a++)if(ud[3*a]>=0)K[at(ud[3*a],ud[3*a])]+=1e-9*E*t; // 全体が滑るのを止める弱いばね
+  // LDL分解
+  for(let i=0;i<nd;i++){const fi=first[i],pi=ptr[i]-fi;for(let j=fi;j<i;j++){const fj=first[j],pj=ptr[j]-fj;let s=K[pi+j];for(let k=Math.max(fi,fj);k<j;k++)s-=K[pi+k]*K[pj+k];K[pi+j]=s}
+    let d=K[pi+i];for(let j=fi;j<i;j++){const l=K[pi+j]/K[ptr[j]+j-first[j]];d-=l*K[pi+j];K[pi+j]=l}
+    K[pi+i]=d>1e-14?d:1e-14}
+  const sol=f=>{const x=Float64Array.from(f);for(let i=0;i<nd;i++){const p=ptr[i]-first[i];let s=x[i];for(let k=first[i];k<i;k++)s-=K[p+k]*x[k];x[i]=s}for(let i=0;i<nd;i++)x[i]/=K[at(i,i)];for(let i=nd-1;i>=0;i--){const p=ptr[i]-first[i],v=x[i];for(let k=first[i];k<i;k++)x[k]-=K[p+k]*v}return x};
+  // 荷重
+  const f=new Float64Array(nd);if(topY)f[nd-1]=-load;else{let tot=0;const w=new Float64Array(n);F.T.forEach((T,i)=>{const a=els[i].A2/6*Math.abs(els[i].R[2][2]);tot+=3*a;T.forEach(v=>w[v]+=a)});for(let a=0;a<n;a++)if(ud[3*a+2]>=0)f[ud[3*a+2]]-=load*w[a]/tot}
+  const u=sol(f);
+  const stress=u=>els.map(e=>{const l=new Float64Array(18);for(let a=0;a<6;a++)for(let p=0;p<3;p++){let s=0;for(let z=0;z<3;z++){const d=e.dof[3*a+z];if(d>=0)s+=e.R[p][z]*u[d]}l[3*a+p]=s}
+    let ex=0,ey=0,g=0;for(let i=0;i<3;i++){ex+=e.b[i]*l[6*i];ey+=e.c[i]*l[6*i+1];g+=e.c[i]*l[6*i]+e.b[i]*l[6*i+1]}
+    const m=[Em*(ex+nu*ey),Em*(ey+nu*ex),Em*(1-nu)/2*g],B=dktB(e.x,e.y,1/3,1/3,e.A2),k=[0,0,0];for(let r=0;r<3;r++)for(let i=0;i<9;i++)k[r]+=B[r][i]*l[6*(i/3|0)+2+i%3];
+    const bd=[Em*t/2*(k[0]+nu*k[1]),Em*t/2*(k[1]+nu*k[0]),Em*t/2*(1-nu)/2*k[2]];
+    const vm=s=>{const a=m[0]+s*bd[0],b=m[1]+s*bd[1],c=m[2]+s*bd[2];return Math.sqrt(a*a-a*b+b*b+3*c*c)};return{m,vm:Math.max(vm(1),vm(-1))}});
+  const st=stress(u);
+  // 座屈：K φ = λ (-Kσ) φ の最小の正のλ
+  const kg=v=>{const r=new Float64Array(nd);els.forEach((e,i)=>{const s=st[i].m,w=e.A2/2*t;for(let a=0;a<3;a++)for(let b=0;b<3;b++){const k=-w*(e.b[a]*(s[0]*e.b[b]+s[2]*e.c[b])+e.c[a]*(s[2]*e.b[b]+s[1]*e.c[b]));for(let z=0;z<3;z++){const I=e.dof[6*a+z],J=e.dof[6*b+z];if(I>=0&&J>=0)r[I]+=k*v[J]}}});return r};
+  let lam=Infinity,mode=null;
+  if(o.buckle!==false){const m=Math.min(46,nd),V=[],W=[],al=[],be=[];seed=11;let w=new Float64Array(nd);for(let i=0;i<nd;i++)w[i]=rnd()-.5;let v=sol(kg(w)),Bv=null;
+    // Kの内積で直交化（w=K v を保持するためv=K^-1 wで進める）
+    const dot=(a,b)=>{let s=0;for(let i=0;i<nd;i++)s+=a[i]*b[i];return s};
+    let wv=kg(w),nr=Math.sqrt(Math.abs(dot(v,wv)));
+    if(nr>1e-30){V.push(v.map(x=>x/nr));W.push(wv.map(x=>x/nr));
+      for(let j=0;j<m;j++){let r=kg(V[j]),x=sol(r);const a=dot(r,V[j]);al.push(a);for(let rep=0;rep<2;rep++)for(let i=0;i<V.length;i++){const c=dot(x,W[i]);for(let z=0;z<nd;z++){x[z]-=c*V[i][z];r[z]-=c*W[i][z]}}
+        const b=Math.sqrt(Math.max(0,dot(x,r)));if(b<1e-9*Math.abs(al[0])||j===m-1||!(b>0))break;be.push(b);V.push(x.map(q=>q/b));W.push(r.map(q=>q/b))}
+      const k=al.length;let T=Array.from({length:k},(_,i)=>{const r=new Float64Array(k);r[i]=al[i];if(i)r[i-1]=be[i-1];if(i<k-1)r[i+1]=be[i];return r}),Q=Array.from({length:k},(_,i)=>{const r=new Float64Array(k);r[i]=1;return r});
+      for(let sw_=0;sw_<30;sw_++){let off=0;for(let p=0;p<k;p++)for(let q=p+1;q<k;q++){if(Math.abs(T[p][q])<1e-14*Math.abs(al[0]))continue;off++;const h=(T[q][q]-T[p][p])/2/T[p][q],tt=(h>=0?1:-1)/(Math.abs(h)+Math.sqrt(1+h*h)),c=1/Math.sqrt(1+tt*tt),s=tt*c;for(let i=0;i<k;i++){const a=T[i][p],b=T[i][q];T[i][p]=c*a-s*b;T[i][q]=s*a+c*b}for(let i=0;i<k;i++){const a=T[p][i],b=T[q][i];T[p][i]=c*a-s*b;T[q][i]=s*a+c*b;const d=Q[i][p],e=Q[i][q];Q[i][p]=c*d-s*e;Q[i][q]=s*d+c*e}}if(!off)break}
+      let bi=0;for(let i=1;i<k;i++)if(T[i][i]>T[bi][bi])bi=i;if(T[bi][bi]>1e-12){lam=1/T[bi][bi];mode=new Float64Array(nd);for(let i=0;i<k;i++)for(let z=0;z<nd;z++)mode[z]+=Q[i][bi]*V[i][z]}}}
+  const nodal=v=>{const r=new Float64Array(3*n);if(v)for(let i=0;i<3*n;i++)if(ud[i]>=0)r[i]=v[ud[i]];return r};
+  // 上位1%を除いた最大応力（1点だけの尖りを避ける）
+  const so=st.map((s,i)=>[s.vm,els[i].A2]).sort((a,b)=>b[0]-a[0]);let ac=0,tot=so.reduce((a,b)=>a+b[1],0),smax=so[0][0];for(const[s,a]of so){ac+=a;smax=s;if(ac>.01*tot)break}
+  const U=nodal(u);let def=0;if(topY)def=Math.abs(u[nd-1]);else for(let a=0;a<n;a++)def=Math.max(def,Math.abs(U[3*a+2]));
+  return{U,mode:nodal(mode),lam,smax,def,vm:Float64Array.from(st,s=>s.vm),nd,area:tot/2}};
+// ---- まとめて実行 ----
+S.run=o=>{const g=S.graph(o.lines,o.sw,o.sh,o.out);if(o.lines.length&&o.lines.every(l=>l.rho==null))S.assign(g,o.th);const C=S.mesh(g,o.sw,o.sh,0),fo=o.lines.length?S.fold(C,o.th):{X:Float64Array.from(C.P.flatMap(p=>[...p,0])),strain:0,angErr:0,bend:0};
+  const F=S.mesh(g,o.sw,o.sh,o.h),Y=S.map(C,fo.X,F);let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<Y.length;i++){mn[i%3]=Math.min(mn[i%3],Y[i]);mx[i%3]=Math.max(mx[i%3],Y[i])}
+  const r=S.solve(F,Y,o),lb=r.lam*o.load,ly=o.sy/r.smax*o.load,ld=o.dir==='side'?.1*(mx[1]-mn[1])/r.def*o.load:Infinity;
+  return{Y,T:F.T,seg:F.seg.filter(s=>s.k>=0).map(s=>[s.a,s.b,s.mv]),size:mx.map((v,i)=>v-mn[i]),mn,strain:fo.strain,angErr:fo.angErr,bend:fo.bend,bad:S.check(g,o.sw,o.sh),U:r.U,mode:r.mode,vm:r.vm,def:r.def,smax:r.smax,fail:Math.min(lb,ly,ld),why:ld<Math.min(lb,ly)?'bend':lb<ly?'buckle':'yield',area:r.area,nodes:F.P.length}};
+return S}
+if(typeof module!=='undefined')module.exports=Engine;
+</script><script>
+// 展開図の読み込み。戻り値 {segs:[{x1,y1,x2,y2,g}], groups:[{key,name,color,kind,n}], notes:[]}（mm、上向きが正）
+function Importer(){const I={};
+const NAME=[[/mountain|(^|[^a-z])mt?n?([^a-z]|$)|山/i,1],[/valley|(^|[^a-z])va?l?([^a-z]|$)|谷/i,-1],[/cut|outline|border|edge|contour|切|輪郭|外形/i,'cut'],[/hole|relief|text|label|dim|穴|文字|寸法/i,'no'],[/score|crease|fold|mark|aux|折|補助/i,0]];
+const byName=s=>{for(const[r,k]of NAME)if(r.test(s||''))return k};
+const rgb=c=>{c=(c||'').trim().toLowerCase();const nm={black:[0,0,0],red:[255,0,0],blue:[0,0,255],green:[0,128,0],lime:[0,255,0],gray:[128,128,128],grey:[128,128,128],white:[255,255,255],magenta:[255,0,255],cyan:[0,255,255],yellow:[255,255,0]};if(nm[c])return nm[c];let m=/^#([0-9a-f]{3})$/.exec(c);if(m)return[...m[1]].map(v=>parseInt(v+v,16));m=/^#([0-9a-f]{6})/.exec(c);if(m)return[0,2,4].map(i=>parseInt(m[1].substr(i,2),16));m=/^rgba?\(([^)]+)/.exec(c);if(m)return m[1].split(/[ ,/]+/).slice(0,3).map(v=>v.endsWith('%')?parseFloat(v)*2.55:parseFloat(v));return null};
+const byCol=c=>{const v=rgb(c);if(!v)return'cut';const[r,g,b]=v,mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx-mn<50)return mx<90?'cut':0;if(r===mx&&b<r*.6)return g>r*.6?0:1;if(b===mx&&r<b*.6)return-1;return 0};
+const cname=c=>{const v=rgb(c);if(!v)return'色なし';const[r,g,b]=v,mx=Math.max(r,g,b);if(mx-Math.min(r,g,b)<50)return mx<90?'黒':'灰色';if(r===mx&&b<r*.6)return g>r*.8?'黄色':g>r*.4?'オレンジ':'赤';if(b===mx&&r<b*.6)return g>b*.8?'水色':'青';if(g===mx)return'緑';return'紫'};
+function group(raw,notes){const m=new Map();raw=raw.filter(s=>Math.hypot(s.x2-s.x1,s.y2-s.y1)>1e-6);for(const s of raw){const key=(s.name||'')+'|'+(s.color||'')+'|'+(s.dash?1:0);if(!m.has(key)){const k=s.kind!==undefined?s.kind:byName(s.name),kc=k===undefined?byCol(s.color):k;m.set(key,{key,name:s.name?String(s.name).slice(0,30):cname(s.color)+'の'+(s.dash?'破線':'線'),color:s.color||'#000',kind:kc,n:0})}m.get(key).n++;s.g=key}
+  return{segs:raw,groups:[...m.values()],notes}}
+// ---- SVG ----
+const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+const tf=s=>{let M=[1,0,0,1,0,0];for(const[,f,a]of(s||'').matchAll(/(\w+)\s*\(([^)]*)\)/g)){const v=a.trim().split(/[\s,]+/).map(Number),r=(v[0]||0)*Math.PI/180;let t;
+  if(f==='matrix')t=v;else if(f==='translate')t=[1,0,0,1,v[0],v[1]||0];else if(f==='scale')t=[v[0],0,0,v[1]===undefined?v[0]:v[1],0,0];else if(f==='rotate'){t=[Math.cos(r),Math.sin(r),-Math.sin(r),Math.cos(r),0,0];if(v.length>2)t=mul(mul([1,0,0,1,v[1],v[2]],t),[1,0,0,1,-v[1],-v[2]])}else if(f==='skewX')t=[1,0,Math.tan(r),1,0,0];else if(f==='skewY')t=[1,Math.tan(r),0,1,0,0];
+  if(t)M=mul(M,t)}return M};
+const path=(d,st)=>{const out=[],tk=d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g)||[];let i=0,c='',x=0,y=0,sx=0,sy=0;const N=()=>+tk[i++],L=(a,b)=>{out.push([x,y,a,b]);x=a;y=b};
+  while(i<tk.length){if(/[a-zA-Z]/.test(tk[i]))c=tk[i++];else if(!c)break;const r=c===c.toLowerCase(),C=c.toUpperCase(),ox=r?x:0,oy=r?y:0;
+    if(C==='Z'){L(sx,sy);c=''}else if(C==='M'){x=ox+N();y=oy+N();sx=x;sy=y;c=r?'l':'L'}else if(C==='L')L(ox+N(),oy+N());else if(C==='H')L(ox+N(),y);else if(C==='V')L(x,oy+N());
+    else if(C==='A'){i+=5;st.curve=1;L(ox+N(),oy+N())}else if('CSQT'.includes(C)){const k={C:6,S:4,Q:4,T:2}[C],v=[];for(let q=0;q<k;q++)v.push((q%2?oy:ox)+N());const ex=v[k-2],ey=v[k-1];
+      const P=[[x,y]];for(let q=0;q<k;q+=2)P.push([v[q],v[q+1]]);const dv=P.slice(1,-1).some(p=>Math.abs((p[0]-P[0][0])*(ey-P[0][1])-(p[1]-P[0][1])*(ex-P[0][0]))>.01*((ex-P[0][0])**2+(ey-P[0][1])**2));
+      if(dv){st.curve=1;const bz=t=>{let Q=P;while(Q.length>1)Q=Q.slice(1).map((p,j)=>[Q[j][0]+(p[0]-Q[j][0])*t,Q[j][1]+(p[1]-Q[j][1])*t]);return Q[0]};for(let q=1;q<=6;q++)L(...bz(q/6))}else L(ex,ey)}
+    else break;if(out.length>60000)break}return out};
+// 同じ要素の中で一直線に並ぶ切れ端（ミシン目）を1本にまとめる
+const join=L=>{if(L.length<2)return[L,0];const o=[];let k=0;for(const s of L){const p=o[o.length-1];if(p){const dx=p[2]-p[0],dy=p[3]-p[1],l=Math.hypot(dx,dy),h=(a,b)=>Math.abs((a-p[0])*dy-(b-p[1])*dx)/l,g=Math.hypot(s[0]-p[2],s[1]-p[3]),f=((s[2]-p[2])*dx+(s[3]-p[3])*dy)/l;if(l>0&&g>1e-6&&h(s[0],s[1])<.02*l+1e-3&&h(s[2],s[3])<.01*Math.max(l,f)+1e-3&&f>0){p[2]=s[2];p[3]=s[3];k++;continue}}o.push(s.slice())}return[o,k]};
+I.svg=t=>{const D=new DOMParser().parseFromString(t,'image/svg+xml'),R=D.documentElement;if(D.querySelector('parsererror')||R.nodeName.toLowerCase()!=='svg')throw'SVGの中身を読めませんでした';
+  const css={};D.querySelectorAll('style').forEach(s=>{for(const[,q,b]of s.textContent.matchAll(/([^{}]+)\{([^}]*)\}/g))q.split(',').forEach(c=>{c=c.trim();if(/^\.[\w-]+$/.test(c))css[c.slice(1)]=(css[c.slice(1)]||'')+';'+b})});
+  const pr=(e,k)=>{const f=s=>{const m=new RegExp('(?:^|;)\\s*'+k+'\\s*:\\s*([^;!]+)','i').exec(s||'');return m&&m[1].trim()};let v=f(e.getAttribute('style'));if(v)return v;for(const c of(e.getAttribute('class')||'').split(/\s+/)){v=f(css[c]);if(v)return v}return e.getAttribute(k)};
+  const un={mm:1,cm:10,in:25.4,pt:25.4/72,pc:25.4/6,px:25.4/96,'':25.4/96},ln=s=>{const m=/^\s*([\d.eE+-]+)\s*(mm|cm|in|pt|pc|px|)\s*$/.exec(s||'');return m?+m[1]*un[m[2]]:0},vb=(R.getAttribute('viewBox')||'').trim().split(/[\s,]+/).map(Number),w=ln(R.getAttribute('width')),k=vb.length===4&&vb[2]>0?(w?w/vb[2]:25.4/96):25.4/96;
+  const raw=[],st={},notes=[];let jn=0,circ=0,use=0;
+  const walk=(e,M,col,dash,nm)=>{const T=e.nodeName.toLowerCase();if(/^(defs|clippath|mask|symbol|marker|pattern|metadata|style|script|title|desc|foreignobject)$/.test(T))return;if(pr(e,'display')==='none'||pr(e,'visibility')==='hidden')return;
+    M=mul(M,tf(e.getAttribute('transform')));const s=pr(e,'stroke');if(s)col=s;const da=pr(e,'stroke-dasharray');if(da)dash=da!=='none';
+    const lab=e.getAttribute('inkscape:label')||e.getAttribute('data-name')||e.getAttribute('id')||'';if(byName(lab)!==undefined)nm=lab;else for(const c of(e.getAttribute('class')||'').split(/\s+/))if(byName(c)!==undefined)nm=c;
+    const a=n=>parseFloat(e.getAttribute(n))||0;let L=[];
+    if(T==='line')L=[[a('x1'),a('y1'),a('x2'),a('y2')]];
+    else if(T==='polyline'||T==='polygon'){const v=(e.getAttribute('points')||'').trim().split(/[\s,]+/).map(Number);for(let i=0;i+3<v.length;i+=2)L.push(v.slice(i,i+4));if(T==='polygon'&&v.length>5)L.push([v[v.length-2],v[v.length-1],v[0],v[1]])}
+    else if(T==='rect'){const x=a('x'),y=a('y'),W=a('width'),H=a('height');L=[[x,y,x+W,y],[x+W,y,x+W,y+H],[x+W,y+H,x,y+H],[x,y+H,x,y]]}
+    else if(T==='path')L=path(e.getAttribute('d')||'',st);else if(T==='circle'||T==='ellipse')circ++;else if(T==='use')use++;
+    if(L.length){const fl=pr(e,'fill');if(!col||col==='none'){if(T==='rect'&&fl&&fl!=='none')L=[]}const[q,j]=join(L);jn+=j;for(const[x1,y1,x2,y2]of q){const f=(x,y)=>[(M[0]*x+M[2]*y+M[4])*k,-(M[1]*x+M[3]*y+M[5])*k],A=f(x1,y1),B=f(x2,y2);raw.push({x1:A[0],y1:A[1],x2:B[0],y2:B[1],color:col&&col!=='none'?col:'#000',dash,name:nm})}}
+    for(const c of e.children)walk(c,M,col,dash,nm);if(raw.length>60000)throw'線が多すぎます'};
+  walk(R,[1,0,0,1,0,0],null,false,'');
+  if(circ)notes.push(`穴などの円${circ}個は省きました`);if(st.curve)notes.push('曲線は短い直線に置きかえました');if(use)notes.push('くり返し部品（use）は読めないため省きました');if(!w)notes.push('大きさの単位がないため、幅を確かめてください');
+  const o=group(raw,notes);o.dashed=jn>0;return o};
+// ---- DXF ----
+I.dxf=t=>{if(t.startsWith('AutoCAD Binary'))throw'バイナリ形式のDXFは読めません。テキスト（ASCII）形式で保存してください';const l=t.split(/\r?\n/),P=[];for(let i=0;i+1<l.length;i+=2)P.push([parseInt(l[i]),l[i+1].trim()]);
+  const aci={1:'#ff0000',2:'#ffff00',3:'#00a000',4:'#00ffff',5:'#0000ff',6:'#ff00ff',7:'#000000'},lay={},raw=[],notes=[];let sec='',U=1,skip=0,circ=0,cur=null,pl=null;
+  const F=e=>{if(!e)return;const g=c=>{const v=e.v.find(p=>p[0]===c);return v&&v[1]},nm=g(8)||'0',ci=Math.abs(parseInt(g(62))),col=aci[ci]||(isFinite(ci)&&ci!==256?'#808080':lay[nm]||'#000000'),lt=g(6)||'',add=(a,b)=>raw.push({x1:a[0],y1:a[1],x2:b[0],y2:b[1],name:nm==='0'?'':nm,color:col,dash:/dash|hidden|dot|破/i.test(lt)});
+    if(sec==='TABLES'&&e.t==='LAYER')lay[g(2)]=aci[Math.abs(parseInt(g(62)))]||'#000000';
+    if(sec!=='ENTITIES')return;
+    if(e.t==='LINE')add([+g(10),+g(20)],[+g(11),+g(21)]);
+    else if(e.t==='LWPOLYLINE'){const p=[];let bl=0;e.v.forEach(([c,v])=>{if(c===10)p.push([+v,0]);else if(c===20&&p.length)p[p.length-1][1]=+v;else if(c===42&&+v)bl=1});for(let i=0;i+1<p.length;i++)add(p[i],p[i+1]);if((+g(70)||0)&1&&p.length>2)add(p[p.length-1],p[0]);if(bl&&!notes.length)notes.push('円弧は直線に置きかえました')}
+    else if(e.t==='POLYLINE')pl={p:[],c:(+g(70)||0)&1,add};else if(e.t==='VERTEX'&&pl)pl.p.push([+g(10),+g(20)]);else if(e.t==='SEQEND'&&pl){for(let i=0;i+1<pl.p.length;i++)pl.add(pl.p[i],pl.p[i+1]);if(pl.c&&pl.p.length>2)pl.add(pl.p[pl.p.length-1],pl.p[0]);pl=null}
+    else if(e.t==='CIRCLE')circ++;else if(/^(ARC|SPLINE|ELLIPSE|INSERT)$/.test(e.t))skip++};
+  for(let i=0;i<P.length;i++){const[c,v]=P[i];if(c===9&&v==='$INSUNITS'&&P[i+1])U={1:25.4,2:304.8,4:1,5:10,6:1000}[+P[i+1][1]]||1;if(c===0){F(cur);cur=null;if(v==='SECTION'){sec=P[i+1]?P[i+1][1]:'';i++}else if(v==='ENDSEC')sec='';else cur={t:v,v:[]}}else if(cur)cur.v.push([c,v])}F(cur);
+  raw.forEach(s=>{s.x1*=U;s.x2*=U;s.y1*=U;s.y2*=U});if(circ)notes.push(`穴などの円${circ}個は省きました`);if(skip)notes.push(`曲線やブロック${skip}個は読めないため省きました`);return group(raw,notes)};
+// ---- 折り紙用の形式（ORIPAなどのCP、FOLD） ----
+const KN={cut:'切る線（外形）','1':'山折り','-1':'谷折り','0':'折り筋・補助線'},KC={cut:'#000','1':'#d0271d','-1':'#1b57cf','0':'#808080'};
+const std=(x1,y1,x2,y2,k)=>({x1,y1,x2,y2,kind:k,name:KN[k],color:KC[k]});
+I.cp=t=>{const raw=[];for(const l of t.split(/\r?\n/)){const v=l.trim().split(/[\s,]+/).map(Number);if(v.length>=5&&v.slice(0,5).every(isFinite))raw.push(std(v[1],-v[2],v[3],-v[4],{1:'cut',2:1,3:-1}[v[0]]??0))}return group(raw,['大きさの単位がないため、幅を確かめてください'])};
+I.fold=t=>{const o=JSON.parse(t),V=o.vertices_coords,E=o.edges_vertices,A=o.edges_assignment||[];if(!Array.isArray(V)||!Array.isArray(E))throw'FOLDファイルに線の情報がありません';const u={mm:1,cm:10,m:1000,in:25.4,pt:25.4/72}[o.frame_unit];const raw=E.map(([a,b],i)=>std(+V[a][0],+V[a][1],+V[b][0],+V[b][1],{B:'cut',C:'cut',M:1,V:-1}[A[i]]??0)).filter(s=>[s.x1,s.y1,s.x2,s.y2].every(isFinite));if(u)raw.forEach(s=>['x1','y1','x2','y2'].forEach(k=>s[k]*=u));return group(raw,u?[]:['大きさの単位がないため、幅を確かめてください'])};
+I.parse=(name,t)=>{const x=(/\.(\w+)$/.exec(name)||[])[1]?.toLowerCase(),h=t.slice(0,3000).replace(/^\uFEFF/,'').trimStart();if(x==='svg'||/^<(\?xml|svg|!DOCTYPE svg)/i.test(h))return I.svg(t.replace(/^\uFEFF/,''));if(x==='dxf'||/^\s*(0\s*\r?\n\s*SECTION|999)/.test(h))return I.dxf(t);if(x==='fold'||h[0]==='{')return I.fold(t);if(x==='cp'||/^[0-4]\s+-?[\d.]+\s+-?[\d.]+/.test(h))return I.cp(t);throw'この形式は読めません。SVG・DXF・CP・FOLD、または画像を選んでください'};
+// ---- 種類の割り当てから、部品（外形＋折り筋）を作る ----
+I.parts=(d,kinds)=>{const S=d.segs.map(s=>({...s,k:kinds[s.g]})).filter(s=>s.k!=='no'),notes=[];if(!S.length)return{parts:[],notes};
+  let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;const bb=L=>{const b=[1e18,1e18,-1e18,-1e18];L.forEach(s=>{b[0]=Math.min(b[0],s.x1,s.x2);b[1]=Math.min(b[1],s.y1,s.y2);b[2]=Math.max(b[2],s.x1,s.x2);b[3]=Math.max(b[3],s.y1,s.y2)});return b};[x0,y0,x1,y1]=bb(S);
+  const eps=Math.max(x1-x0,y1-y0)*1e-3,cut=S.filter(s=>s.k==='cut'),fold=S.filter(s=>s.k!=='cut');
+  // 切る線をつないで輪にする
+  const V=[],vid=(x,y)=>{for(let i=0;i<V.length;i++)if(Math.hypot(V[i].x-x,V[i].y-y)<eps)return i;V.push({x,y,e:[]});return V.length-1},E=[],seen=new Set();for(const s of cut){const a=vid(s.x1,s.y1),b=vid(s.x2,s.y2),q=Math.min(a,b)+'_'+Math.max(a,b);if(a===b||seen.has(q))continue;seen.add(q);E.push({a,b});V[a].e.push(E.length-1);V[b].e.push(E.length-1)}
+  const loops=[],us=new Set();let open=0;E.forEach((e,i)=>{if(us.has(i))return;us.add(i);const L=[e.a,e.b];while(L[L.length-1]!==L[0]){const c=L[L.length-1],n=V[c].e.filter(k=>!us.has(k));if(!n.length)break;us.add(n[0]);const q=E[n[0]];L.push(q.a===c?q.b:q.a)}if(L.length>3&&L[L.length-1]===L[0])loops.push(L.slice(0,-1).map(k=>[V[k].x,V[k].y]));else open++});
+  const area=l=>Math.abs(l.reduce((s,p,i)=>{const q=l[(i+1)%l.length];return s+p[0]*q[1]-q[0]*p[1]},0)/2),inn=(l,x,y)=>{let c=false;l.forEach((p,i)=>{const q=l[(i+1)%l.length];if((p[1]>y)!==(q[1]>y)&&x<p[0]+(y-p[1])/(q[1]-p[1])*(q[0]-p[0]))c=!c});return c};
+  if(open)notes.push('つながっていない切る線は省きました');
+  loops.sort((a,b)=>area(b)-area(a));const parts=[];for(const l of loops){const c=[(l[0][0]+l[1][0])/2,(l[0][1]+l[1][1])/2],o=parts.find(p=>inn(p.loop,...c));if(o)o.holes.push(l);else if(!parts.length||area(l)>area(loops[0])*.02)parts.push({loop:l,holes:[],fold:[]})}
+  if(!parts.length){notes.push('閉じた外形が見つからないため、線全体を囲む長方形をシートにしました');const b=fold.length?bb(S):null;if(!b)return{parts,notes};parts.push({loop:[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]],holes:[],fold:fold.slice()})}
+  else for(const s of fold){const o=parts.find(p=>inn(p.loop,(s.x1+s.x2)/2,(s.y1+s.y2)/2));if(o)o.fold.push(s)}
+  for(const p of parts){const xs=p.loop.map(v=>v[0]),ys=p.loop.map(v=>v[1]),X=Math.min(...xs),Y=Math.min(...ys),W=Math.max(...xs)-X,H=Math.max(...ys)-Y;p.W=W;p.H=H;const sg=l=>l.map((a,i)=>{const b=l[(i+1)%l.length];return[a[0]-X,a[1]-Y,b[0]-X,b[1]-Y]});p.out=[p.loop,...p.holes].flatMap(sg);
+    let F=p.fold.map(s=>({p:[s.x1-X,s.y1-Y,s.x2-X,s.y2-Y],mv:s.k}));const tol=Math.max(W,H)*.004;
+    // 交点の手前で止まっている線（ミシン目など）を、近くの交点まで延ばす
+    if(d.dashed){const gap=Math.min(9,Math.max(W,H)*.03),src=F.map(f=>f.p.slice()),O=p.out;F=F.map((f,i)=>{const q=src[i],L=Math.hypot(q[2]-q[0],q[3]-q[1]),ux=(q[2]-q[0])/L,uy=(q[3]-q[1])/L,r=q.slice();for(const e of[0,1]){const x=q[2*e],y=q[2*e+1],dir=e?1:-1;let best=null;const tr=(a,own)=>{const dx=a[2]-a[0],dy=a[3]-a[1],l=Math.hypot(dx,dy),cr=ux*dy-uy*dx;if(Math.abs(cr)<.05*l)return;const t=((a[0]-x)*dy-(a[1]-y)*dx)/cr,s=((a[0]-x)*uy-(a[1]-y)*ux)/cr*l;if(t*dir<-tol||Math.abs(t)>gap||s<-own-tol||s>l+own+tol)return;if(best===null||Math.abs(t)<Math.abs(best))best=t};O.forEach(a=>tr(a,0));src.forEach((a,j)=>{if(j!==i)tr(a,gap)});if(best!==null){r[2*e]=x+ux*best;r[2*e+1]=y+uy*best}}return{...f,p:r}})}
+    p.fold=F}
+  return{parts,notes}};
+I.isRect=p=>{const t=Math.max(p.W,p.H)*.003;return!p.holes.length&&p.out.every(s=>[[0,0,p.W],[1,0,p.H]].some(([z,a,b])=>(Math.abs(s[z]-a)<t&&Math.abs(s[z+2]-a)<t)||(Math.abs(s[z]-b)<t&&Math.abs(s[z+2]-b)<t)))};
+return I}
+</script><script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),NS=Engine();
+const DEF={kind:'miura',gam:75,th:30,m:6,n:4,W:200,H:200,t:.5,kt:2,ks:1,frame:1,E:1300,nu:.4,sy:30,crease:50};
+let S={p:{...DEF},base:[],user:[],tool:3,color:'vm',dir:'top',saved:[],cal:{},gd:5,as:0};
+const F1=[['kt','上からの力','kg',.1,50,.1,'n'],['ks','横からの力（壁を押す）','kg',.1,50,.1,'n'],['frame','上下の枠','',0,0,0,'s'],['gam','折り目の角度','°',50,88,1],['th','折る強さ（面の傾き）','°',5,65,1],['m','横のマス','',2,12,1],['n','縦のマス','',1,10,1],['W','完成の幅','mm',50,1000,1,'n'],['H','完成の高さ','mm',50,1000,1,'n'],['t','板の厚さ','mm',.1,3,.05,'n']];
+const F2=[['E','硬さ（ヤング率）','MPa',100,10000,10,'n'],['sy','耐えられる力の限界（降伏応力）','MPa',1,200,1,'n'],['crease','折り目のやわらかさ','',5,500,5,'n']];
+const field=([k,l,u,a,b,s,t])=>t==='s'?`<label for="p_${k}">${l}<select id="p_${k}"><option value="1">あり（端が広がらない）</option><option value="0">なし（端が横に動ける）</option></select></label>`:t==='n'?`<label for="p_${k}">${l}${u?`（${u}）`:''}<input id="p_${k}" type="number" inputmode="decimal" min="${a}" max="${b}" step="any"></label>`:`<label for="p_${k}">${l} <b id="v_${k}"></b><input id="p_${k}" type="range" min="${a}" max="${b}" step="${s}"></label>`;
+$('num').innerHTML=F1.map(field).join('');$('num2').innerHTML=F2.map(field).join('');
+let hist=[],fut=[],R=null,refs={},busy=false,again=false,sheet={sw:200,sh:200},sweep=null,drag=null,bad=[],sel=null,pick=new Set(),box=null;
+const snap=()=>JSON.stringify({p:S.p,base:S.base,user:S.user,out:S.out||null,lock:S.lock||0}),push=()=>{hist.push(snap());if(hist.length>80)hist.shift();fut=[]};
+const regen=()=>{const q=NS.preset(S.p);S.base=q.lines;sheet={sw:q.sw,sh:q.sh}};
+const size=()=>{const q=NS.preset(S.p);sheet={sw:q.sw,sh:q.sh}};
+const lines=()=>[...S.base,...S.user];
+const keep=()=>{try{localStorage.setItem('oriita1',JSON.stringify(S))}catch(e){}};
+// 計算は別の処理（Worker）で行う
+let wk=null,id=0;const wait=new Map();
+try{wk=new Worker(URL.createObjectURL(new Blob([$('eng').textContent+';const N=Engine();onmessage=e=>{let r=null;try{r=N.run(e.data.o)}catch(x){r={error:String(x)}}postMessage({id:e.data.id,r})}'],{type:'text/javascript'})));wk.onmessage=e=>{wait.get(e.data.id)(e.data.r);wait.delete(e.data.id)};wk.onerror=()=>{wk=null;wait.forEach(f=>f({error:'worker'}));wait.clear()}}catch(e){}
+const run=o=>wk?new Promise(r=>{wait.set(++id,r);wk.postMessage({id,o})}):new Promise(r=>setTimeout(()=>{try{r(NS.run(o))}catch(x){r({error:String(x)})}},20));
+const opt=(p,ls,sh,dir)=>{const A=sh.sw*sh.sh,f=p.kind==='flat'?(ls.length?Math.sqrt(A/(ls.length*.5+1))/2.3:1e9):Math.min(sh.sw/p.m,p.kind==='wave'?1e9:sh.sh/p.n)/2.5;return{lines:ls,...sh,h:Math.max(Math.sqrt(A/900),Math.min(Math.sqrt(A/420),f)),th:p.th,t:p.t,E:p.E,nu:p.nu,sy:p.sy,crease:p.crease,frame:!!+p.frame,dir,load:(dir==='top'?p.kt:p.ks)*9.81}};
+const preset=(p,x)=>{const q={...p,...x},r=NS.preset(q);return d=>run(opt(q,r.lines,{sw:r.sw,sh:r.sh},d))};
+const kg=(r,d)=>r.fail/9.81*(S.cal[d+'F']||1),df=(r,d)=>r.def*(S.cal[d+'D']||1);
+async function calc(){if(busy){again=true;return}busy=true;$('st').textContent='計算中…';const p={...S.p},ls=lines(),sh={...sheet};
+  const ot=S.out||null,ex=d=>run({...opt(p,ls,sh,d),out:ot}),T=await ex('top'),Z=T.error?T:await ex('side');
+  if(T.error||Z.error){$('st').textContent='この形は計算できませんでした。最後に描いた線を戻してみてください。';busy=false;if(again){again=false;calc()}return}
+  R={top:T,side:Z,p};show();draw3();
+  if(p.kind==='flat'){p.W=T.size[0];p.H=T.size[1]}
+  const key=JSON.stringify([p.W.toFixed(1),p.H.toFixed(1),p.t,p.E,p.sy,p.crease,p.frame,p.m,p.th]);
+  if(refs.key!==key){const r={key},A=preset(p,{kind:'flat'}),B=preset(p,{kind:'wave'});r.flat={top:await A('top'),side:await A('side')};if(!again)r.wave={top:await B('top'),side:await B('side')};if(r.wave)refs=r}
+  $('st').textContent=again?'計算中…':'計算が終わりました。';show();busy=false;if(again){again=false;calc()}}
+let tm;const later=()=>{clearTimeout(tm);keep();tm=setTimeout(calc,350)};
+const n=(v,d=3)=>!isFinite(v)?'—':v>=100?Math.round(v).toLocaleString():v<.001?'0.001未満':String(+v.toPrecision(d));
+function show(){if(!R)return;const p=R.p,ref=refs.flat;
+  $('out').innerHTML=[['top','上からの力',p.kt],['side','横からの力',p.ks]].map(([d,l,q])=>{const r=R[d],k=kg(r,d),over=q>k,fl=ref&&!ref[d].error?k/kg(ref[d],d):0,sf=fl?ref[d].def/r.def:0,e=df(r,d);
+    return`<div><h2 style="margin:0">${l}：潰れ始める目安</h2><p class="big">約${n(k,2)} <small>kg</small></p><p class="${over?'ng':''}">${over?`${q}kgでは潰れるおそれがあります。`:`今の${q}kgは、目安の${Math.max(1,Math.round(q/k*100))}%です。`}</p><dl><dt>${q}kgでのたわみ</dt><dd>${n(e)}${e<.001?'mm':' mm'}</dd><dt>潰れ始める原因</dt><dd>${({buckle:'面が波打つ',yield:'材料の限界',bend:'高さの1割までたわむ'})[r.why]}</dd><dt>平らな板とくらべた強さ</dt><dd>${fl?`約${n(fl,2)}倍`:'計算中'}</dd>${d==='side'?`<dt>平らな板とくらべたたわみにくさ</dt><dd>${sf?`約${n(sf,2)}倍`:'計算中'}</dd>`:''}</dl>${d==='side'&&e>p.H/20&&!over?'<p class="sub" style="margin-top:6px">たわみが大きいため、実際とのずれが大きくなります。</p>':''}</div>`}).join('');
+  const z=R.top.size,g=R.top.area*p.t*.9e-3;$('hint').textContent=`シート ${sheet.sw.toFixed(0)}×${sheet.sh.toFixed(0)}mm → 折ると ${z[0].toFixed(0)}×${z[1].toFixed(0)}×${z[2].toFixed(0)}mm（約${g.toFixed(0)}g）`;
+  bads();bars();G1('g1','top',p.kt);G1('g2','side',p.ks)}
+function bads(){const w={};bad.forEach(b=>w[b.why]=(w[b.why]||0)+1);let h=Object.entries(w).map(([k,v])=>`${k}（${v}か所）`);
+  if(R&&(R.top.strain>.004||R.top.bend>.05||R.top.angErr>.45))h.push('この折り筋は最後まで折れず、面がゆがんだ形で計算しています');
+  $('bad').innerHTML=h.length?'実際には折りにくい形です：'+h.map(esc).join('、')+'。':''}
+const ICO=[['flat','平らな板'],['wave','波板']];
+function bars(){for(const[d,el]of[['top','b1'],['side','b2']]){const L=[['今の形',kg(R[d],d),1]];ICO.forEach(([k,l])=>refs[k]&&!refs[k][d].error&&L.push([l,kg(refs[k][d],d)]));S.saved.forEach(s=>L.push([s.name,s[d]*(S.cal[d+'F']||1)]));const m=Math.max(...L.map(x=>x[1]));$(el).innerHTML=L.map(([l,v,c])=>`<div class="br"><span>${esc(l)}</span><span><i style="width:${Math.max(.6,v/m*100)}%;${c?'background:var(--m)':''}"></i></span><b>${n(v,2)}</b></div>`).join('')}
+  $('sv').innerHTML=S.saved.map((s,i)=>`<button data-i="${i}">${esc(s.name)}を消す</button>`).join('')}
+const nice=m=>{const e=10**Math.floor(Math.log10(m)),f=m/e;return(f<=1?1:f<=2?2:f<=5?5:10)*e/5};
+function axes(el,xm,ym,xl,yl,x0=0){const W=el.clientWidth||340,H=280,l=52,r=14,t=26,b=44,X=v=>l+(v-x0)/(xm-x0)*(W-l-r),Y=v=>H-b-v/ym*(H-t-b);let s='';const dy=nice(ym),dx=nice(xm-x0);
+  for(let v=0;v<=ym*1.001;v+=dy)s+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end">${+v.toPrecision(3)}</text>`;
+  for(let v=x0;v<=xm*1.001;v+=dx)s+=`<text x="${X(v)}" y="${H-b+18}" text-anchor="middle">${+v.toPrecision(3)}</text>`;
+  s+=`<text x="4" y="13">${yl}</text><text x="${W-r}" y="${H-4}" text-anchor="end">${xl}</text><clipPath id="c${el.id}"><rect x="${l}" y="${t}" width="${W-l-r}" height="${H-t-b}"/></clipPath>`;return{s,X,Y,W,H}}
+function G1(id,d,q){const el=$(id);if(!R)return;const r=R[d],k=kg(r,d),e=df(r,d)/q,xm=Math.max(Math.min(k*1.25,q*20),q*1.25),ym=Math.max(e*xm*1.15,1e-4),a=axes(el,xm,ym,'力（kg）','たわみ（mm）');let s=a.s+`<g clip-path="url(#c${id})" fill="none" stroke-width="3">`;
+  const line=(e,k,c)=>{const p=Math.min(k,xm);return`<path stroke="${c}" d="M${a.X(0)} ${a.Y(0)}L${a.X(p)} ${a.Y(e*p)}"/>`+(k<xm?`<path stroke="${c}" stroke-dasharray="3 6" d="M${a.X(k)} ${a.Y(e*k)}L${a.X(xm)} ${a.Y(e*xm)}"/>`:'')};
+  const f=refs.flat&&refs.flat[d];let fl='';if(f&&!f.error){const fe=df(f,d)/q;s+=line(fe,kg(f,d),'var(--sub)');const xt=Math.min(xm*.6,ym/fe*.9);fl=`<text x="${a.X(xt)+8}" y="${fe>e*1.6?a.Y(Math.min(ym*.93,fe*xt)):a.Y(fe*xt)+18}">平らな板</text>`}
+  s+=line(e,k,'var(--m)')+'</g>'+fl;s+=`<circle cx="${a.X(q)}" cy="${a.Y(e*q)}" r="5" fill="var(--ink)"/>`;
+  if(k<xm)s+=`<circle cx="${a.X(k)}" cy="${a.Y(e*k)}" r="5" fill="var(--m)"/><text x="${a.X(k)}" y="${a.Y(e*k)-10}" text-anchor="end" style="fill:var(--ink);font-weight:700">約${n(k,2)}kgで潰れ始める</text>`;
+  el.innerHTML=s}
+function G3(){const el=$('g3');if(!sweep){el.innerHTML=`<text x="50%" y="50%" text-anchor="middle">ボタンを押すと、ここにグラフが出ます</text>`;return}
+  const v=d=>sweep.map(s=>s[d]*(S.cal[d+'F']||1)),a=axes(el,85,Math.max(...v('top'),...v('side'))*1.15,'折り目の角度（°）','潰れ始める重さ（kg）',60);
+  el.innerHTML=a.s+[['top','上から','var(--m)'],['side','横から','var(--v)']].map(([d,l,c])=>{const y=v(d);return`<polyline fill="none" stroke="${c}" stroke-width="3" points="${sweep.map((s,i)=>a.X(s.g)+','+a.Y(y[i])).join(' ')}"/>`+sweep.map((s,i)=>`<circle cx="${a.X(s.g)}" cy="${a.Y(y[i])}" r="4" fill="${c}"/>`).join('')+`<text x="${a.X(61)}" y="${a.Y(y[0])-12}" style="fill:${c};font-weight:700">${l}</text>`}).join('')}
+$('sw').onclick=async()=>{const b=$('sw');b.disabled=true;const o=[],p={...S.p};for(let g=60;g<=85;g+=5){b.textContent=`計算中 ${g}°`;const f=preset(p,{kind:'miura',gam:g}),t=await f('top'),s=await f('side');if(!t.error&&!s.error)o.push({g,top:t.fail/9.81,side:s.fail/9.81})}if(o.length>1)sweep=o;b.disabled=false;b.textContent='もう一度計算する';G3()};
+// 折り筋の編集
+const M=16,VB=()=>Math.max(sheet.sw,sheet.sh)*.05,ed=$('ed');
+const dots=(g,r)=>{const{sw,sh}=sheet;let d='';for(let x=0;x<=sw+.01;x+=g)for(let y=0;y<=sh+.01;y+=g)d+=`M${x} ${(sh-y).toFixed(2)}h0`;return`<path d="${d}" stroke="var(--sub)" stroke-width="${2*r}" stroke-linecap="round"/>`};
+const loopD=(o,sw,sh)=>{let d='',px=null,py=null;for(const s of o){if(px===null||Math.hypot(s.x1-px,s.y1-py)>1e-6)d+=`${d?'Z':''}M${s.x1*sw} ${sh-s.y1*sh}`;d+=`L${s.x2*sw} ${sh-s.y2*sh}`;px=s.x2;py=s.y2}return d+'Z'};
+function drawE(){const{sw,sh}=sheet,m=VB();ed.setAttribute('viewBox',`${-m} ${-m} ${sw+2*m} ${sh+2*m}`);ed.style.aspectRatio=(sw+2*m)+'/'+(sh+2*m);
+  const u=(sw+2*m)/(ed.clientWidth||340);const op=S.out?loopD(S.out,sw,sh):`M0 0H${sw}V${sh}H0Z`;let s=`<path d="${op}" fill-rule="evenodd" fill="var(--bg)" stroke="var(--ink)" stroke-width="${1.5*u}"/>`;if(bg){const c=bg.c,W=sw/(c[2]-c[0]),H=sh/(c[3]-c[1]);s+=`<svg width="${sw}" height="${sh}" viewBox="0 0 ${sw} ${sh}"><image href="${bg.u}" x="${-c[0]*W}" y="${-c[1]*H}" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${bg.o}"/></svg>`}
+  const gd=+S.gd,big=gd*(gd===20?5:gd===10?10:gd===5?10:10);if(gd/u<5)s+=dots(gd*5,1.1*u);else s+=dots(gd,1.1*u);s+=dots(big,2.1*u);
+  const L=(l,c='')=>`<line x1="${l.x1*sw}" y1="${sh-l.y1*sh}" x2="${l.x2*sw}" y2="${sh-l.y2*sh}" stroke="var(--${l.mv>0?'m':l.mv<0?'v':'ink'})" stroke-width="${(l.mv?2.2:1.1)*u}" ${l.mv<0?`stroke-dasharray="${7*u} ${4*u}"`:''} ${c}/>`;
+  s+=[...pick].map(l=>`<line x1="${l.x1*sw}" y1="${sh-l.y1*sh}" x2="${l.x2*sw}" y2="${sh-l.y2*sh}" stroke="#f2b705" stroke-width="${9*u}" stroke-linecap="round"/>`).join('')+lines().map(l=>L(l)).join('');const g=NS.graph(lines(),sw,sh,S.out);bad=NS.check(g,sw,sh);s+=bad.map(b=>`<circle cx="${b.x*sw}" cy="${sh-b.y*sh}" r="${8*u}" fill="none" stroke="var(--warn)" stroke-width="${2.5*u}"/>`).join('');
+  s+=g.P.map(p=>`<circle cx="${p[0]}" cy="${sh-p[1]}" r="${3*u}" fill="var(--ink)"/>`).join('');
+  if(drag)s+=L({...drag,mv:TM()},'opacity=".7"')+`<circle cx="${drag.x2*sw}" cy="${sh-drag.y2*sh}" r="${6*u}" fill="var(--ink)"/>`;
+  if(box)s+=`<rect x="${Math.min(box[0],box[2])}" y="${sh-Math.max(box[1],box[3])}" width="${Math.abs(box[2]-box[0])}" height="${Math.abs(box[3]-box[1])}" fill="#f2b705" fill-opacity=".18" stroke="var(--ink)" stroke-width="${u}"/>`;
+  ed._g=g;ed._u=u;ed.innerHTML=s+overlay(u);$('un').disabled=!hist.length;$('re').disabled=!fut.length;bads()}
+const pos=e=>{const r=ed.getBoundingClientRect(),m=VB(),{sw,sh}=sheet;return[(e.clientX-r.left)/r.width*(sw+2*m)-m,sh-((e.clientY-r.top)/r.height*(sh+2*m)-m)]};
+const near=(x,y,px)=>{let b=null,d=px*ed._u;for(const q of ed._g.P){const v=Math.hypot(q[0]-x,q[1]-y);if(v<d){d=v;b=q}}return b};
+const ang=(dx,dy)=>((Math.atan2(dy,dx)*180/Math.PI)+360)%360,fa=a=>(Math.round(a*10)/10%360).toFixed(1)+'°';
+// 点から角度aの向きに進み、シートの端で止まる長さ
+const reach=(x,y,a)=>{const{sw,sh}=sheet,c=Math.cos(a),s=Math.sin(a);let t=1e9;if(c>1e-9)t=Math.min(t,(sw-x)/c);if(c<-1e-9)t=Math.min(t,-x/c);if(s>1e-9)t=Math.min(t,(sh-y)/s);if(s<-1e-9)t=Math.min(t,-y/s);return Math.max(0,t)};
+const snapP=(e,from)=>{let[x,y]=pos(e);const{sw,sh}=sheet,u=ed._u;let b=near(x,y,12);
+  if(!b&&from&&+S.as){const fx=from.x1*sw,fy=from.y1*sh,st=+S.as,a=Math.round(ang(x-fx,y-fy)/st)*st*Math.PI/180,mx=reach(fx,fy,a);let l=Math.max(0,(x-fx)*Math.cos(a)+(y-fy)*Math.sin(a));l=l>mx-10*u?mx:Math.min(mx,Math.round(l));b=[fx+l*Math.cos(a),fy+l*Math.sin(a)]}
+  if(!b){const s=+S.gd;x=x<8*u&&x<s/2+4*u?0:x>sw-6*u?sw:Math.round(x/s)*s;y=y<8*u&&y<s/2+4*u?0:y>sh-6*u?sh:Math.round(y/s)*s;b=[Math.max(0,Math.min(sw,x)),Math.max(0,Math.min(sh,y))]}
+  return[b[0]/sw,b[1]/sh]};
+const hit=(x,y)=>{const{sw,sh}=sheet;let b=null,d=20*ed._u;for(const k of['base','user'])S[k].forEach((l,i)=>{const ax=l.x1*sw,ay=l.y1*sh,dx=l.x2*sw-ax,dy=l.y2*sh-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy))),v=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(v<d){d=v;b=[k,i]}});return b};
+const info=l=>{const{sw,sh}=sheet,dx=(l.x2-l.x1)*sw,dy=(l.y2-l.y1)*sh;return{x:l.x1*sw,y:l.y1*sh,x2:l.x2*sw,y2:l.y2*sh,len:Math.hypot(dx,dy),a:ang(dx,dy)}};
+// 点のまわりの、となり合う線の角度
+const around=(x,y)=>{const{sw,sh}=sheet,g=ed._g,i=g.P.findIndex(p=>Math.hypot(p[0]-x,p[1]-y)<.6);if(i<0)return[];const r=g.seg.filter(s=>s.a===i||s.b===i).map(s=>{const q=g.P[s.a===i?s.b:s.a];return ang(q[0]-g.P[i][0],q[1]-g.P[i][1])}).sort((a,b)=>a-b);if(r.length<2)return[];
+  return r.map((a,k)=>{const w=(r[(k+1)%r.length]-a+360)%360,m=(a+w/2)*Math.PI/180;return{a,w,m}}).filter(v=>{const X=x+Math.cos(v.m)*.5,Y=y+Math.sin(v.m)*.5;return NS.inside(S.out,X/sw,Y/sh)})};
+function overlay(u){const{sw,sh}=sheet,tx=(x,y,t,c='var(--ink)')=>`<text x="${x}" y="${sh-y}" font-size="${13*u}" text-anchor="middle" dominant-baseline="central" font-weight="700" fill="${c}" stroke="var(--bg)" stroke-width="${4*u}" paint-order="stroke">${t}</text>`;
+  const arcs=(x,y)=>around(x,y).map(v=>{const R=20*u,p=t=>[x+R*Math.cos(t*Math.PI/180),sh-y-R*Math.sin(t*Math.PI/180)],[ax,ay]=p(v.a),[bx,by]=p(v.a+v.w);return`<path d="M${ax} ${ay}A${R} ${R} 0 ${v.w>180?1:0} 0 ${bx} ${by}" fill="none" stroke="var(--ink)" stroke-width="${1.5*u}"/>`+tx(x+Math.cos(v.m)*40*u,y+Math.sin(v.m)*36*u,fa(v.w))}).join('');
+  let s='',m='';const say=v=>`長さ ${v.len.toFixed(1)}mm　角度 ${fa(v.a)}<br>始点（${v.x.toFixed(1)}, ${v.y.toFixed(1)}）→ 終点（${v.x2.toFixed(1)}, ${v.y2.toFixed(1)}）`;
+  if(drag){const v=info(drag);m=say(v);if(v.len>1){const R=26*u,a=v.a*Math.PI/180;s+=`<line x1="${v.x}" x2="${v.x+R*1.5}" y1="${sh-v.y}" y2="${sh-v.y}" stroke="var(--sub)" stroke-width="${u}"/><path d="M${v.x+R} ${sh-v.y}A${R} ${R} 0 ${v.a>180?1:0} 0 ${v.x+R*Math.cos(a)} ${sh-v.y-R*Math.sin(a)}" fill="none" stroke="var(--ink)" stroke-width="${1.5*u}"/>`;
+      const lx=Math.max(30*u,Math.min(sw-30*u,v.x2)),ly=v.y2>sh-50*u?v.y2-44*u:v.y2+44*u;s+=tx(lx,ly,fa(v.a))}}
+  else if(sel&&sel.k){const l=S[sel.k][sel.i];if(l){const v=info(l);m=say(v);s+=`<line x1="${v.x}" y1="${sh-v.y}" x2="${v.x2}" y2="${sh-v.y2}" stroke="var(--ink)" stroke-width="${7*u}" opacity=".25" stroke-linecap="round"/><circle cx="${v.x}" cy="${sh-v.y}" r="${5*u}" fill="var(--ink)"/>`+tx((v.x+v.x2)/2,(v.y+v.y2)/2,fa(v.a))}}
+  else if(sel){const x=sel.x*sw,y=sel.y*sh,A=around(x,y);m=`点（${x.toFixed(1)}, ${y.toFixed(1)}）<br>${A.length?'まわりの角度 '+A.map(v=>fa(v.w)).join('、'):'この点に線はありません'}`;s+=arcs(x,y)+`<circle cx="${x}" cy="${sh-y}" r="${5*u}" fill="var(--ink)"/>`}
+  $('rd').innerHTML=m||(S.tool===2?'線か交点をタップすると、角度が出ます。':S.tool===9?'折り曲げずに、跡だけをつける線です。ドラッグして引きます。':isDraw()?'ドットからドットへドラッグすると、線を引けます。':'線をタップするか、囲んで選びます。囲むときは、線の全体が入るようにします。');$('ne').disabled=!(sel&&sel.k);return s}
+const isDraw=()=>S.tool===1||S.tool===-1||S.tool===9,TM=()=>S.tool===9?0:S.tool;
+ed.onpointerdown=e=>{e.preventDefault();const[x,y]=pos(e),{sw,sh}=sheet;if(isDraw()){sel=null;const p=snapP(e);drag={x1:p[0],y1:p[1],x2:p[0],y2:p[1]};ed.setPointerCapture(e.pointerId);drawE();return}
+  const b=hit(x,y);
+  if(S.tool===2){const q=near(x,y,16);if(q)sel={x:q[0]/sw,y:q[1]/sh};else if(b){sel={k:b[0],i:b[1]};const v=info(S[b[0]][b[1]]);$('nx').value=+v.x.toFixed(2);$('ny').value=+v.y.toFixed(2);$('na').value=+v.a.toFixed(2);$('nn').value=+v.len.toFixed(2)}else sel=null;drawE();return}
+  box=[x,y,x,y];ed.setPointerCapture(e.pointerId)};
+ed.onpointermove=e=>{if(box){const[x,y]=pos(e);box[2]=x;box[3]=y;drawE();return}if(!drag)return;const p=snapP(e,drag);drag.x2=p[0];drag.y2=p[1];drawE()};
+ed.onpointerup=()=>{if(box){const[a,b,c,d]=box,{sw,sh}=sheet,t=3*ed._u;box=null;
+    if(Math.hypot(c-a,d-b)<8*ed._u){const h=hit(a,b);if(h){const l=S[h[0]][h[1]];pick.has(l)?pick.delete(l):pick.add(l)}}
+    else{const q=(x,y)=>x*sw>=Math.min(a,c)-t&&x*sw<=Math.max(a,c)+t&&y*sh>=Math.min(b,d)-t&&y*sh<=Math.max(b,d)+t;lines().forEach(l=>{if(q(l.x1,l.y1)&&q(l.x2,l.y2))pick.add(l)})}
+    sbar();drawE();return}if(!drag)return;const l=drag;drag=null;if(Math.hypot((l.x2-l.x1)*sheet.sw,(l.y2-l.y1)*sheet.sh)>.9){push();S.user.push({...l,mv:TM()});sel={k:'user',i:S.user.length-1};later()}drawE()};ed.onpointercancel=()=>{drag=box=null;drawE()};
+// 選んだ線への操作
+const cnt=()=>{const c=[0,0,0];pick.forEach(l=>c[l.mv>0?0:l.mv<0?1:2]++);return c};
+function sbar(){$('sb').hidden=S.tool!==3;$('sb').style.display=S.tool===3?'':'none';const c=cnt(),k=pick.size;$('sc').textContent=k?`${k}本を選択中（山${c[0]}・谷${c[1]}・折り筋${c[2]}）`:'選んだ線はありません';document.querySelectorAll('[data-o]').forEach(b=>b.disabled=b.dataset.o==='all'?!lines().length:!k);$('fa').disabled=!lines().some(l=>l.mv)}
+const change=f=>{push();sel=null;const nx=new Set();for(const k of['base','user'])S[k]=S[k].flatMap(l=>{if(!pick.has(l))return[l];const q=f(l);if(!q)return[];nx.add(q);return[q]});pick=nx;sbar();drawE();later()};
+$('sb').onclick=e=>{const o=e.target.dataset.o;if(o===undefined)return;if(o==='all'){pick=new Set(lines());sbar();drawE()}else if(o==='none'){pick=new Set();sbar();drawE()}else if(o==='del')change(()=>null);else if(o==='flip')change(l=>({...l,mv:-l.mv||0}));else change(l=>({...l,mv:+o}))};
+$('fa').onclick=()=>{const old=pick,all=lines(),was=all.map(l=>old.has(l));pick=new Set(all);change(l=>({...l,mv:-l.mv||0}));pick=new Set(lines().filter((l,i)=>was[i]));sbar();drawE()};
+addEventListener('keydown',e=>{if(S.tool===3&&pick.size&&(e.key==='Delete'||e.key==='Backspace')&&!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();change(()=>null)}});
+const numL=()=>{const{sw,sh}=sheet,[x,y,a,l]=['nx','ny','na','nn'].map(i=>parseFloat($(i).value));if(![x,y,a,l].every(isFinite)||x<0||x>sw+.01||y<0||y>sh+.01||l<=0){$('rd').textContent=`始点は左から0〜${sw.toFixed(1)}mm、下から0〜${sh.toFixed(1)}mm、長さは0より大きい数にしてください。`;return}
+  const X=Math.min(x,sw),Y=Math.min(y,sh),r=a*Math.PI/180,t=Math.min(l,reach(X,Y,r));if(t<.9){$('rd').textContent='この向きにはシートがありません。角度か始点を変えてください。';return}return{x1:X/sw,y1:Y/sh,x2:(X+t*Math.cos(r))/sw,y2:(Y+t*Math.sin(r))/sh}};
+const addN=mv=>{const l=numL();if(!l)return;push();S.user.push({...l,mv});sel={k:'user',i:S.user.length-1};drawE();later()};
+$('nm').onclick=()=>addN(1);$('nv').onclick=()=>addN(-1);$('nc').onclick=()=>addN(0);$('ne').onclick=()=>{const l=numL();if(!l||!sel||!sel.k)return;push();const o=S[sel.k][sel.i];S[sel.k][sel.i]={...o,...l};drawE();later()};
+$('gd').onchange=e=>{S.gd=+e.target.value;drawE();keep()};$('as').onchange=e=>{S.as=+e.target.value;drawE();keep()};
+const load=j=>{Object.assign(S,JSON.parse(j));sel=null;pick=new Set();size();sync();later()};
+$('un').onclick=()=>{if(hist.length){fut.push(snap());load(hist.pop())}};$('re').onclick=()=>{if(fut.length){hist.push(snap());load(fut.pop())}};
+// 立体図
+const cv=$('cv');let yaw=-.55,pit=.38,hold=null;
+const ramp=[[59,111,181],[143,195,216],[244,230,162],[238,148,64],[198,47,36]],col=(v,s)=>{v=Math.max(0,Math.min(.9999,v))*4;const i=v|0,f=v-i;return`rgb(${ramp[i].map((c,k)=>Math.round((c+(ramp[i+1][k]-c)*f)*s)).join()})`};
+function draw3(){if(!R)return;const r=R[S.dir],w=cv.clientWidth,dp=Math.min(2,devicePixelRatio||1);cv.width=cv.height=w*dp;const x=cv.getContext('2d');x.scale(dp,dp);
+  const N=r.Y.length/3,U=S.color==='mode'?r.mode:r.U;let um=0;const mag=new Float64Array(N);for(let i=0;i<N;i++){mag[i]=Math.hypot(U[3*i],U[3*i+1],U[3*i+2]);um=Math.max(um,mag[i])}
+  const big=Math.max(...r.size),k=um?big*.05/um:0,cx=r.mn.map((v,i)=>v+r.size[i]/2),sc=w*.6/big,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit),P=[];
+  const pj=(a,b,c)=>{const X=a*cy+c*sy,Z=-a*sy+c*cy;return[w/2+X*sc,w/2-(b*cp-Z*sp)*sc,b*sp+Z*cp]};
+  for(let i=0;i<N;i++)P.push(pj(r.Y[3*i]+k*U[3*i]-cx[0],r.Y[3*i+1]+k*U[3*i+1]-cx[1],r.Y[3*i+2]+k*U[3*i+2]-cx[2]));
+  const sv=[...r.vm].sort((a,b)=>a-b),vmx=sv[Math.floor(sv.length*.98)]||1;
+  const T=r.T.map((t,i)=>[t,(P[t[0]][2]+P[t[1]][2]+P[t[2]][2])/3,S.color==='vm'?r.vm[i]/vmx:(mag[t[0]]+mag[t[1]]+mag[t[2]])/3/(um||1)]).sort((a,b)=>a[1]-b[1]);
+  const C=new Map();r.seg.forEach(s=>C.set(Math.min(s[0],s[1])*1e5+Math.max(s[0],s[1]),s[2]?1:2));x.lineJoin='round';
+  for(const[t,,v]of T){const[a,b,c]=t.map(i=>P[i]),ux=b[0]-a[0],uy=b[1]-a[1],uz=(b[2]-a[2])*sc,vx=c[0]-a[0],vy=c[1]-a[1],vz=(c[2]-a[2])*sc,nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1,sh=.72+.28*Math.abs((nx*.35-ny*.5+nz*.79)/l);
+    x.fillStyle=x.strokeStyle=col(v,sh);x.lineWidth=.7;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.lineTo(c[0],c[1]);x.closePath();x.fill();x.stroke();
+    x.strokeStyle='#1b2230';x.lineWidth=1.3;for(let q=0;q<3;q++){const i=t[q],j=t[(q+1)%3];const cm=C.get(Math.min(i,j)*1e5+Math.max(i,j));if(cm){x.lineWidth=cm===1?1.4:.6;x.beginPath();x.moveTo(P[i][0],P[i][1]);x.lineTo(P[j][0],P[j][1]);x.stroke()}}}
+  const ink=getComputedStyle(cv).color;x.strokeStyle=x.fillStyle=ink;x.lineWidth=3;const ar=(p,q)=>{const a=Math.atan2(q[1]-p[1],q[0]-p[0]),d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<6)return;x.beginPath();x.moveTo(...p);x.lineTo(q[0]-9*Math.cos(a),q[1]-9*Math.sin(a));x.stroke();x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(q[0]-12*Math.cos(a-.45),q[1]-12*Math.sin(a-.45));x.lineTo(q[0]-12*Math.cos(a+.45),q[1]-12*Math.sin(a+.45));x.fill()};
+  const s=r.size;if(S.dir==='top')for(const f of[-.3,0,.3])ar(pj(f*s[0],s[1]/2+big*.24,0).slice(0,2),pj(f*s[0],s[1]/2+big*.05,0).slice(0,2));
+  else for(const f of[-.25,.25])ar(pj(f*s[0],0,s[2]/2+big*.42).slice(0,2),pj(f*s[0],0,s[2]/2+big*.04).slice(0,2));
+  $('k0').textContent=S.color==='vm'?'弱くかかる':'動かない';$('k1').textContent=S.color==='vm'?'強くかかる':'大きく動く'}
+cv.onpointerdown=e=>{hold=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!hold)return;yaw+=(e.clientX-hold[0])*.01;pit=Math.max(-1.4,Math.min(1.4,pit+(e.clientY-hold[1])*.01));hold=[e.clientX,e.clientY];draw3()};cv.onpointerup=cv.onpointercancel=()=>hold=null;
+// 入力
+function sync(){for(const[k,,u,,,,t]of[...F1,...F2]){const e=$('p_'+k);if(document.activeElement!==e||t!=='n')e.value=S.p[k];if(!t)$('v_'+k).textContent=S.p[k]+u}
+  const kd=S.p.kind;$('p_gam').disabled=$('p_n').disabled=kd!=='miura';$('p_m').disabled=kd==='flat';
+  document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===kd));document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===S.tool));document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.color));
+  $('dr').textContent=S.dir==='top'?'表示：上から':'表示：横から';calm();sbar();$('gd').value=S.gd;$('as').value=S.as;drawE()}
+let grp=0;for(const[k,,,a,b,,t]of[...F1,...F2])$('p_'+k).addEventListener('input',e=>{const v=parseFloat(e.target.value),ok=t==='s'||(v>=a&&v<=b);if(t==='n')e.target.style.borderColor=ok?'':'var(--m)';if(!ok){$('st').textContent=`入力できる範囲は${a}〜${b}です。`;return}
+  if(Date.now()-grp>800)push();grp=Date.now();if(S.lock&&(k==='W'||k==='H')){const o=k==='W'?'H':'W',nv=S.p[o]*v/S.p[k];if(nv<50||nv>1000){$('st').textContent='縦横の比を保つと、もう一方が50〜1000mmに入りません。';return}S.p[o]=+nv.toFixed(3)}S.p[k]=v;if(['gam','th','m','n','W','H'].includes(k)){sel=null;pick=new Set();regen()}sync();later()});
+$('pre').onclick=e=>{const k=e.target.dataset.p;if(!k)return;push();sel=null;pick=new Set();S.p.kind=k;S.user=[];S.out=null;S.lock=0;if(bg)$('bx').onclick();if(k!=='flat'||S.p.W%1||S.p.H%1){S.p.W=Math.round(S.p.W);S.p.H=Math.round(S.p.H)}regen();if(k==='flat')S.tool=1;sync();later()};
+$('tool').onclick=e=>{const t=e.target.dataset.t;if(t===undefined)return;S.tool=+t;sel=null;pick=new Set();sync();keep()};
+$('cm').onclick=e=>{const c=e.target.dataset.c;if(c)S.color=c;else if(e.target.id==='dr')S.dir=S.dir==='top'?'side':'top';else return;sync();draw3();keep()};
+$('save').onclick=()=>{if(!R)return;const p=R.p,b=(p.kind==='miura'?`ミウラ${p.gam}°`:p.kind==='wave'?'波板':'自作')+(S.user.length?'＋線':'')+` ${p.t}mm`;let nm=b,i=2;while(S.saved.some(s=>s.name===nm))nm=b+' '+i++;S.saved.push({name:nm,top:R.top.fail/9.81,side:R.side.fail/9.81});if(S.saved.length>8)S.saved.shift();bars();keep()};
+$('sv').onclick=e=>{if(e.target.dataset.i){S.saved.splice(+e.target.dataset.i,1);bars();keep()}};
+function calm(){const c=S.cal,L=[['topF','上からの強さ'],['topD','上からのたわみ'],['sideF','横からの強さ'],['sideD','横からのたわみ']].filter(x=>c[x[0]]).map(x=>`${x[1]} ×${+c[x[0]].toPrecision(3)}`);$('calm').textContent=L.length?'補正中：'+L.join('、'):'補正なし'}
+$('cal').onclick=()=>{if(!R)return;const c={...S.cal};let ok=0;for(const[i,k,v]of[['e1','topF',R.top.fail/9.81],['e2','topD',R.top.def],['e3','sideF',R.side.fail/9.81],['e4','sideD',R.side.def]]){const x=parseFloat($(i).value);if(x>0){c[k]=x/v;ok++}}if(!ok){$('calm').textContent='0より大きい数を1つ以上入れてください';return}S.cal=c;calm();show();G3();keep()};
+$('cal0').onclick=()=>{S.cal={};calm();show();G3();keep()};
+// ---- 読み込み画面 ----
+const IM=Importer();let im=null,bg=null;const KS=[['1','山折り'],['-1','谷折り'],['0','折り筋（跡）'],['cut','切る線（外形）'],['no','使わない']];
+const say=t=>{$('ims').textContent=t};
+const openF=async f=>{if(!f)return;$('imp').hidden=false;$('imv').hidden=$('imi').hidden=true;$('go').disabled=true;im=null;say('読み込み中…');$('imp').scrollIntoView({block:'start'});
+  try{if((/^image\/(?!svg)/.test(f.type)&&!/\.(dxf|cp|fold|svg)$/i.test(f.name))||/\.(png|jpe?g|webp|gif|bmp|heic)$/i.test(f.name)){const u=URL.createObjectURL(f),i=new Image();await new Promise((r,j)=>{i.onload=r;i.onerror=()=>j('この画像は開けません。PNGかJPEGにしてください');i.src=u});im={img:u,w:i.naturalWidth,h:i.naturalHeight,crop:[0,0,1,1]};$('imi').hidden=false;$('go').disabled=false;$('iw').value=S.p.W;say(`${f.name}：下絵として使い、上から線をなぞります。`);imgV();return}
+    if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')throw'PDFは読めません。同じ図のSVGかDXFを選ぶか、画面を画像で保存して下絵にしてください';
+    if(f.size>2e7)throw'ファイルが大きすぎます（20MBまで）';const d=IM.parse(f.name,await f.text());if(!d.segs.length)throw'線が見つかりませんでした';
+    im={d,k:Object.fromEntries(d.groups.map(g=>[g.key,g.kind])),part:0,rot:0,name:f.name,w:null};$('imv').hidden=false;$('img').innerHTML=d.groups.slice(0,24).map((g,i)=>`<label for="ig${i}"><span style="display:inline-block;width:22px;height:4px;vertical-align:middle;margin-right:6px;background:${/^[#\w(),.% ]+$/.test(g.color)?esc(g.color):'#000'};outline:1px solid var(--line)"></span>${esc(g.name)}（${g.n}本）<select id="ig${i}" data-g="${i}">${KS.map(([v,l])=>`<option value="${v}"${String(g.kind)===v?' selected':''}>${l}</option>`).join('')}</select></label>`).join('');remake()}
+  catch(e){say(typeof e==='string'?e:'このファイルは読めませんでした。別の形式で保存して試してください。')}};
+function remake(){const r=IM.parts(im.d,im.k);im.ps=r.parts;im.part=Math.min(im.part,Math.max(0,r.parts.length-1));$('ip').innerHTML=r.parts.map((p,i)=>`<option value="${i}">${i+1}：${p.W.toFixed(0)}×${p.H.toFixed(0)}mm・折り線${p.fold.length}本</option>`).join('');$('ip').value=im.part;im.notes=[...im.d.notes,...r.notes];im.w=null;view()}
+const cur=()=>{const p=im.ps[im.part];if(!p)return null;let q={W:p.W,H:p.H,out:p.out.map(s=>s.slice()),fold:p.fold.map(f=>({mv:f.mv,p:f.p.slice()})),holes:p.holes};for(let i=0;i<im.rot;i++){const H=q.H,t=s=>[H-s[1],s[0],H-s[3],s[2]];q={W:q.H,H:q.W,out:q.out.map(t),fold:q.fold.map(f=>({mv:f.mv,p:t(f.p)})),holes:q.holes}}return q};
+function view(){const p=cur();$('go').disabled=true;if(!p){$('ipv').innerHTML='';say('線の種類を選んでください。');return}
+  if(im.w==null){im.w=+p.W.toFixed(2);$('ix').value=im.w}const k=im.w/p.W,h=p.H*k,m=Math.max(p.W,p.H)*.03;$('ipv').setAttribute('viewBox',`${-m} ${-m} ${p.W+2*m} ${p.H+2*m}`);const w=Math.max(p.W,p.H)/250,ln=(s,c,z,d='')=>`<line x1="${s[0]}" y1="${p.H-s[1]}" x2="${s[2]}" y2="${p.H-s[3]}" stroke="var(--${c})" stroke-width="${z*w}" ${d}/>`;
+  $('ipv').innerHTML=p.out.map(s=>ln(s,'ink',1.6)).join('')+p.fold.map(f=>ln(f.p,f.mv>0?'m':f.mv<0?'v':'ink',f.mv?1.1:.6,f.mv<0?`stroke-dasharray="${5*w} ${3*w}"`:'')).join('');
+  const c=[0,0,0];p.fold.forEach(f=>c[f.mv>0?0:f.mv<0?1:2]++);let e='';if(p.fold.length>600)e='線が多すぎます（600本まで）。';else if(!(im.w>=50&&im.w<=1000&&h>=50&&h<=1000))e='幅と高さは、どちらも50〜1000mmになるようにしてください。';
+  const L=z=>p.out.reduce((s,q)=>s+(Math.abs(q[1]-z)<p.H*.003&&Math.abs(q[3]-z)<p.H*.003?Math.abs(q[2]-q[0]):0),0),fl=Math.min(L(0),L(p.H))/p.W<.4;
+  say(`${im.name}：${im.w.toFixed(1)}×${h.toFixed(1)}mm、山${c[0]}・谷${c[1]}・折り筋${c[2]}。${e}${e?'':fl?'上下の端がまっすぐでないため、強さが正しく出ないことがあります。90°回すと合う場合があります。':''}${im.notes.length?'（'+im.notes.join('。')+'）':''}`);$('go').disabled=!!e}
+$('imb').onclick=()=>$('imf').click();$('imf').onchange=e=>{openF(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();openF(e.dataTransfer.files[0])});
+$('img').onchange=e=>{const v=e.target.value,g=im.d.groups[+e.target.dataset.g];im.k[g.key]=v==='cut'||v==='no'?v:+v;remake()};
+$('ip').onchange=e=>{im.part=+e.target.value;im.w=null;view()};$('ix').oninput=e=>{im.w=parseFloat(e.target.value)||0;view()};$('ir').onclick=()=>{im.rot=(im.rot+1)%4;im.w=null;view()};
+$('ic').onclick=()=>{$('imp').hidden=true;if(im&&im.img&&(!bg||bg.u!==im.img))URL.revokeObjectURL(im.img);im=null};
+// 下絵（画像）
+let cd=null;function imgV(){const v=$('iiv'),c=im.crop;v.setAttribute('viewBox',`0 0 ${im.w} ${im.h}`);v.innerHTML=`<image href="${im.img}" width="${im.w}" height="${im.h}"/><path fill-rule="evenodd" fill="#000" fill-opacity=".5" d="M0 0H${im.w}V${im.h}H0ZM${c[0]*im.w} ${c[1]*im.h}H${c[2]*im.w}V${c[3]*im.h}H${c[0]*im.w}Z"/><rect x="${c[0]*im.w}" y="${c[1]*im.h}" width="${(c[2]-c[0])*im.w}" height="${(c[3]-c[1])*im.h}" fill="none" stroke="#f2b705" stroke-width="${im.w/150}"/>`}
+const ipos=e=>{const r=$('iiv').getBoundingClientRect(),f=v=>Math.max(0,Math.min(1,v));return[f((e.clientX-r.left)/r.width),f((e.clientY-r.top)/r.height)]};
+$('iiv').onpointerdown=e=>{e.preventDefault();cd=ipos(e);$('iiv').setPointerCapture(e.pointerId)};$('iiv').onpointermove=e=>{if(!cd)return;const p=ipos(e);if(Math.abs(p[0]-cd[0])>.03&&Math.abs(p[1]-cd[1])>.03){im.crop=[Math.min(p[0],cd[0]),Math.min(p[1],cd[1]),Math.max(p[0],cd[0]),Math.max(p[1],cd[1])];imgV()}};$('iiv').onpointerup=$('iiv').onpointercancel=()=>cd=null;
+$('bo').oninput=e=>{if(bg){bg.o=+e.target.value;drawE()}};$('bx').onclick=()=>{if(bg)URL.revokeObjectURL(bg.u);bg=null;$('bgc').hidden=true;drawE()};
+const take=(W,H)=>{push();sel=null;pick=new Set();S.p.kind='flat';S.p.W=+W.toFixed(3);S.p.H=+H.toFixed(3);S.base=[];S.lock=1};
+$('go').onclick=()=>{if(!im)return;if(im.img){const w=parseFloat($('iw').value),c=im.crop,h=w*(c[3]-c[1])*im.h/((c[2]-c[0])*im.w);if(!(w>=50&&w<=1000&&h>=50&&h<=1000)){say('幅と高さが、どちらも50〜1000mmになるように、幅か範囲を直してください。');return}take(w,h);S.user=[];S.out=null;if(bg&&bg.u!==im.img)URL.revokeObjectURL(bg.u);bg={u:im.img,c,o:+$('bo').value};$('bgc').hidden=false;S.tool=1}
+  else{const p=cur();take(im.w,p.H*im.w/p.W);const n=(v,m)=>Math.max(0,Math.min(1,v/m));S.user=p.fold.map(f=>({x1:n(f.p[0],p.W),y1:n(f.p[1],p.H),x2:n(f.p[2],p.W),y2:n(f.p[3],p.H),mv:f.mv}));S.out=IM.isRect(p)?null:p.out.map(s=>({x1:n(s[0],p.W),y1:n(s[1],p.H),x2:n(s[2],p.W),y2:n(s[3],p.H)}));if(bg)$('bx').onclick();S.tool=3}
+  im=null;$('imp').hidden=true;size();sync();later();$('tool').scrollIntoView({block:'start'})};
+const start=d=>{let o=d&&d.p?d:null;if(!o)try{o=JSON.parse(localStorage.getItem('oriita1'))}catch(e){}
+  if(o&&o.p){S={...S,...o,p:{...DEF,...o.p}};if(!S.tool)S.tool=3;size()}else regen();sync();G3();calc()};
+const ro=new ResizeObserver(()=>{drawE();show();draw3();G3()});ro.observe($('cv'));
+window.claude?.hot?.snapshot(()=>S);window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script></body></html>
