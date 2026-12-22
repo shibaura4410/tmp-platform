@@ -73,8 +73,7 @@ const stlGeo = await new Promise((res,rej)=>new STLLoader().load('model/tmp_plat
     const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, n=Math.hypot(nx,ny,nz)||1;
     const axis = Math.max(Math.abs(nx),Math.abs(ny),Math.abs(nz))/n > 0.999;
     let c = CAT.panel;
-    if(Math.abs(cx)>=214) c = CAT.strap;
-    else if(cz>TOPZ+1.2) c = CAT.strap;
+    if(!axis && (Math.abs(cx)>=212 || Math.abs(cy)>=126 || cz>TOPZ+1.2 || cz<-0.5)) c = CAT.strap;
     else if(cz>TOPZ-0.05) c = CAT.grip;
     else if(axis && cz>=193.1) c = CAT.top;
     else if(axis && cz<=12.7) c = CAT.base;
@@ -216,29 +215,39 @@ if(!renderer){
   addEventListener('pointermove',e=>{ if(!drag) return; yaw=drag[2]+(e.clientX-drag[0])*0.01; pitch=Math.min(1.5,Math.max(-0.2,drag[3]+(e.clientY-drag[1])*0.01)); });
   cv2.addEventListener('wheel',e=>{ e.preventDefault(); zoom*=Math.exp(-e.deltaY*0.001); },{passive:false});
 }
+let img=null, zbuf=null, dirty=true, lastKey='';
 function draw2d(){
-  const W=cv2.width, H=cv2.height; ctx2.fillStyle='#f4f2ee'; ctx2.fillRect(0,0,W,H);
+  const W=cv2.width, H=cv2.height;
+  if(!img || img.width!==W || img.height!==H){ img=ctx2.createImageData(W,H); zbuf=new Float32Array(W*H); }
+  const px=img.data; for(let i=0;i<W*H;i++){ px[i*4]=244; px[i*4+1]=242; px[i*4+2]=238; px[i*4+3]=255; zbuf[i]=Infinity; }
   const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
   const big = tab==='try'; const sc=Math.min(W,H)/(big?2800:900)*zoom, ox=W/2, oy=H*(big?0.55:0.45), zc0=big?700:100;
   const L=[0.4,-0.5,0.77];
   const pr=(x,y,z)=>{ const x1=cy*x-sy*y, y1=sy*x+cy*y, zc=z-zc0; return [ox+x1*sc, oy-(cp*zc+sp*y1)*sc, cp*y1-sp*zc]; };
-  const tris=[];
   for(const Ly of layers){ if(!Ly.mesh.visible) continue; const a=Ly.pos, c=Ly.col;
     for(let i=0;i<a.length;i+=9){
-      const P=[pr(a[i],a[i+1],a[i+2]),pr(a[i+3],a[i+4],a[i+5]),pr(a[i+6],a[i+7],a[i+8])];
+      const A=pr(a[i],a[i+1],a[i+2]), B=pr(a[i+3],a[i+4],a[i+5]), C=pr(a[i+6],a[i+7],a[i+8]);
       const ux=a[i+3]-a[i],uy=a[i+4]-a[i+1],uz=a[i+5]-a[i+2],vx=a[i+6]-a[i],vy=a[i+7]-a[i+1],vz=a[i+8]-a[i+2];
       const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, n=Math.hypot(nx,ny,nz)||1;
       const sh=0.55+0.45*Math.abs((nx*L[0]+ny*L[1]+nz*L[2])/n);
-      tris.push([P,(P[0][2]+P[1][2]+P[2][2])/3,c[i]*255*sh,c[i+1]*255*sh,c[i+2]*255*sh]);
+      const r=c[i]*255*sh, g=c[i+1]*255*sh, b=c[i+2]*255*sh;
+      const area=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]); if(Math.abs(area)<1e-9) continue;
+      const x0=Math.max(0,Math.floor(Math.min(A[0],B[0],C[0]))), x1=Math.min(W-1,Math.ceil(Math.max(A[0],B[0],C[0])));
+      const y0=Math.max(0,Math.floor(Math.min(A[1],B[1],C[1]))), y1=Math.min(H-1,Math.ceil(Math.max(A[1],B[1],C[1])));
+      for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){
+        const X=x+0.5, Y=y+0.5;
+        const w0=((B[0]-X)*(C[1]-Y)-(B[1]-Y)*(C[0]-X))/area, w1=((C[0]-X)*(A[1]-Y)-(C[1]-Y)*(A[0]-X))/area, w2=1-w0-w1;
+        if(w0<-1e-4||w1<-1e-4||w2<-1e-4) continue;
+        const z=w0*A[2]+w1*B[2]+w2*C[2], k=y*W+x;
+        if(z<zbuf[k]-0.05){ zbuf[k]=z; px[k*4]=r; px[k*4+1]=g; px[k*4+2]=b; }
+      }
     }}
-  tris.sort((a,b)=>b[1]-a[1]);
-  for(const [P,,r,g,b] of tris){ ctx2.beginPath(); ctx2.moveTo(P[0][0],P[0][1]); ctx2.lineTo(P[1][0],P[1][1]); ctx2.lineTo(P[2][0],P[2][1]); ctx2.closePath();
-    const f=`rgb(${r|0},${g|0},${b|0})`; ctx2.fillStyle=f; ctx2.fill(); ctx2.strokeStyle=f; ctx2.lineWidth=0.7; ctx2.stroke(); }
+  ctx2.putImageData(img,0,0);
   if(lines.visible){ for(let i=0;i<NC;i++){ const a=pr(lpos[i*6],lpos[i*6+1],lpos[i*6+2]), b=pr(lpos[i*6+3],lpos[i*6+4],lpos[i*6+5]);
     ctx2.strokeStyle=meta.creases[i][4]==='M'?'#c11':'#1840d8'; ctx2.lineWidth=1.2; ctx2.beginPath(); ctx2.moveTo(a[0],a[1]); ctx2.lineTo(b[0],b[1]); ctx2.stroke(); }}
 }
 function resize(){ const w=el.clientWidth, h=el.clientHeight;
-  if(renderer) renderer.setSize(w,h); else { cv2.width=w*devicePixelRatio; cv2.height=h*devicePixelRatio; cv2.style.width=w+'px'; cv2.style.height=h+'px'; }
+  if(renderer) renderer.setSize(w,h); else { cv2.width=w; cv2.height=h; cv2.style.width=w+'px'; cv2.style.height=h+'px'; dirty=true; }
   cam.aspect=w/h; cam.updateProjectionMatrix(); }
 addEventListener('resize',resize); resize();
 setGamma(meta.gammaUse); setPerson(-1000,0,0,0); apply();
@@ -246,6 +255,7 @@ let last=performance.now();
 function tick(now){ const dt=Math.min(0.1,(now-last)/1000); last=now;
   if(playing && tab==='model' && !fullOn){ let g=gNow+dir*0.004; if(g<=0.02||g>=0.6) dir=-dir; setGamma(g); }
   tryStep(dt);
-  if(renderer){ ctl.update(); renderer.render(scene,cam); } else draw2d();
+  if(renderer){ ctl.update(); renderer.render(scene,cam); }
+  else { const key=[tab,fullOn,gNow,yaw,pitch,zoom,lines.visible,tryT,arrow&&arrow.pos[0],cv2.width].join('|'); if(key!==lastKey||dirty){ lastKey=key; dirty=false; draw2d(); } }
   requestAnimationFrame(tick); }
 requestAnimationFrame(tick);
