@@ -1,0 +1,60 @@
+{
+ "title": "天板に人が乗る (edited)",
+ "format": "2.118",
+ "target": 2,
+ "body": "top",
+ "dependsOn": [
+  "s1_b2_p7",
+  "s1_b2_p6",
+  "straps"
+ ],
+ "partMaterial": "Lauan plywood 2.5 mm",
+ "partMade": {
+  "formedBy": "glue",
+  "mark": 3637985209,
+  "figuresMark": 3202233045,
+  "yieldWhenRun": 20,
+  "others": "d1abqnsh2166136261:1f69l,2oquo,5keu0 ob74o h0myk 0.23 3270000 114.3 0 0 -63.8,7r8r0,7wgnb,eo04z,fboid,gp5t8,hmj8s,ihykw,jvyoy,kg11u,nijs1 7isk9 ptuln 0.136 4620000 129.8 -1 0 -89.9,p1bpw mssz0 wwo98 0.0188 26000000 0 0 0 -86.4,pqgg2,uf09f,w3xl2,wlvqe,ywbzb",
+  "touchedWhenRun": [1,1]
+ },
+ "partBox": [
+  [-230,-125,0],
+  [230,125,17.5]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "clamps": [
+  {
+   "name": "上の折り目の山",
+   "faces": [
+    "plate flat [0,0,-1] from [-43.52,69.66,7.5] to [43.52,95.83,7.5] 0t7z-oe22-98-2fuv-bojo-@cva5",
+    "plate flat [0,0,-1] from [-43.52,14.5,7.5] to [43.52,40.66,7.5] 0t7z-jkot-98-bojo-rvzu-@cva5",
+    "plate flat [0,0,-1] from [-43.52,-40.66,7.5] to [43.52,-14.5,7.5] 0t7z-vfr8-98-2fuv-5lrn-@cva5",
+    "plate flat [0,0,-1] from [-43.52,-95.83,7.5] to [43.52,-69.66,7.5] 0t7z-etfz-98-bojo-2fuv-@cva5",
+    "plate flat [0,0,-1] from [98.22,69.66,7.5] to [185.25,95.83,7.5] 0t7z-57fy-98-qpzd-n3mi-@cva5",
+    "plate flat [0,0,-1] from [98.22,14.5,7.5] to [185.25,40.66,7.5] 0t7z-b4xl-98-n3mi-ntu0-@cva5",
+    "plate flat [0,0,-1] from [98.22,-40.66,7.5] to [185.25,-14.5,7.5] 0t7z-ueew-98-qpzd-4vqd-@cva5",
+    "plate flat [0,0,-1] from [98.22,-95.83,7.5] to [185.25,-69.66,7.5] 0t7z-6jur-98-n3mi-qpzd-@cva5",
+    "plate flat [0,0,-1] from [-185.25,69.66,7.5] to [-98.22,95.83,7.5] 0t7z-jmg6-98-aps2-024n-@cva5",
+    "plate flat [0,0,-1] from [-185.25,14.5,7.5] to [-98.22,40.66,7.5] 0t7z-2l6p-98-024n-pftp-@cva5",
+    "plate flat [0,0,-1] from [-185.25,-40.66,7.5] to [-98.22,-14.5,7.5] 0t7z-sef4-98-aps2-uoxm-@cva5",
+    "plate flat [0,0,-1] from [-185.25,-95.83,7.5] to [-98.22,-69.66,7.5] 0t7z-dkqz-98-024n-aps2-@cva5"
+   ],
+   "rests": true
+  }
+ ],
+ "forces": [
+  {
+   "name": "片足",
+   "faces": [
+    "plate flat [0,0,1] from [-230,-125,17.5] to [230,125,17.5] 0t7z-lpm3-100-@69vo"
+   ],
+   "spot": [0,-40,17.5],
+   "newtons": [0,0,-98.0665]
+  }
+ ],
+ "original": {
+  "mark": 2705746225,
+  "setup": "{\"title\":\"天板に人が乗る (edited)\",\"target\":2,\"partBox\":[[-230,-125,0],[230,125,17.5]],\"partUp\":[0,0,1],\"down\":[0,0,-1],\"clamps\":[{\"name\":\"上の折り目の山\",\"faces\":[\"plate flat [0,0,-1] from [-43.52,69.66,7.5] to [43.52,95.83,7.5] 0t7z-oe22-98-2fuv-bojo-@cva5\",\"plate flat [0,0,-1] from [-43.52,14.5,7.5] to [43.52,40.66,7.5] 0t7z-jkot-98-bojo-rvzu-@cva5\",\"plate flat [0,0,-1] from [-43.52,-40.66,7.5] to [43.52,-14.5,7.5] 0t7z-vfr8-98-2fuv-5lrn-@cva5\",\"plate flat [0,0,-1] from [-43.52,-95.83,7.5] to [43.52,-69.66,7.5] 0t7z-etfz-98-bojo-2fuv-@cva5\",\"plate flat [0,0,-1] from [98.22,69.66,7.5] to [185.25,95.83,7.5] 0t7z-57fy-98-qpzd-n3mi-@cva5\",\"plate flat [0,0,-1] from [98.22,14.5,7.5] to [185.25,40.66,7.5] 0t7z-b4xl-98-n3mi-ntu0-@cva5\",\"plate flat [0,0,-1] from [98.22,-40.66,7.5] to [185.25,-14.5,7.5] 0t7z-ueew-98-qpzd-4vqd-@cva5\",\"plate flat [0,0,-1] from [98.22,-95.83,7.5] to [185.25,-69.66,7.5] 0t7z-6jur-98-n3mi-qpzd-@cva5\",\"plate flat [0,0,-1] from [-185.25,69.66,7.5] to [-98.22,95.83,7.5] 0t7z-jmg6-98-aps2-024n-@cva5\",\"plate flat [0,0,-1] from [-185.25,14.5,7.5] to [-98.22,40.66,7.5] 0t7z-2l6p-98-024n-pftp-@cva5\",\"plate flat [0,0,-1] from [-185.25,-40.66,7.5] to [-98.22,-14.5,7.5] 0t7z-sef4-98-aps2-uoxm-@cva5\",\"plate flat [0,0,-1] from [-185.25,-95.83,7.5] to [-98.22,-69.66,7.5] 0t7z-dkqz-98-024n-aps2-@cva5\"],\"rests\":true}],\"forces\":[{\"name\":\"片足\",\"faces\":[\"plate flat [0,0,1] from [-230,-125,17.5] to [230,125,17.5] 0t7z-lpm3-100-@69vo\"],\"spot\":[0,-40,17.5],\"newtons\":[0,0,-980.665]}],\"others\":\"d1abqnsh2166136261:1f69l,2oquo,5keu0 ob74o h0myk 0.23 3270000 114.3 0 0 -63.8,7r8r0,7wgnb,eo04z,fboid,gp5t8,hmj8s,ihykw,jvyoy,kg11u,nijs1 7isk9 ptuln 0.136 4620000 129.8 -1 0 -89.9,p1bpw mssz0 wwo98 0.0188 26000000 0 0 0 -86.4,pqgg2,uf09f,w3xl2,wlvqe,ywbzb\",\"touchedWhenRun\":[1,1],\"format\":\"2.118\"}"
+ }
+}

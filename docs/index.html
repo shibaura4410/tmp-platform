@@ -32,13 +32,15 @@
     <button data-g="0.37">使う形 0.37</button>
     <button id="play">動かす</button>
     <button id="lines">折り線を表示</button>
+    <button id="full">完成形を見る</button>
   </div>
-  <div id="note">板の厚みは入れていない形です。赤い線は山折り、青い線は谷折り。<a href="cut_sheet.svg">板の形（実寸）</a> ・ <a href="panels.csv">板の一覧</a></div>
+  <div id="note"><span id="modeNote">板の厚みは入れていない形です。赤い線は山折り、青い線は谷折り。</span><a href="cut_sheet.svg">板の形（実寸）</a> ・ <a href="panels.csv">板の一覧</a> ・ <a href="model/tmp_platform.stl">STL</a> ・ <a href="model/tmp_platform.step">STEP</a></div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {STLLoader} from 'three/addons/loaders/STLLoader.js';
 const data = await (await fetch('frames.json')).json();
 const {meta, frames} = data; const G = meta.gammas; const NP = meta.types.length;
 const el = document.getElementById('view');
@@ -85,6 +87,22 @@ document.querySelectorAll('button[data-g]').forEach(b=>b.onclick=()=>{playing=fa
 let playing=false,dir=-1; document.getElementById('play').onclick=()=>{playing=!playing;};
 document.getElementById('lines').onclick=()=>{lines.visible=!lines.visible;};
 function resize(){const w=el.clientWidth,h=el.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
+let fullMesh=null, fullOn=false;
+const fullBtn=document.getElementById('full');
+fullBtn.onclick=()=>{
+  fullOn=!fullOn; playing=false;
+  if(fullOn && !fullMesh){
+    new STLLoader().load('model/tmp_platform.stl',g=>{g.computeVertexNormals();fullMesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xd9b98a,roughness:.75,side:THREE.DoubleSide}));fullMesh.position.z=7.1;scene.add(fullMesh);showMode();});
+  }
+  showMode();
+};
+function showMode(){
+  if(fullMesh) fullMesh.visible=fullOn;
+  mesh.visible=!fullOn; if(fullOn) lines.visible=false;
+  fullBtn.textContent=fullOn?'畳む動きに戻る':'完成形を見る';
+  document.getElementById('modeNote').textContent=fullOn?'使う形（γ = 0.37）の完成形です。板の厚み2.5 mm、上下の板、ベルト、滑り止めシート入り。全体 約470 × 277 × 214 mm。':'板の厚みは入れていない形です。赤い線は山折り、青い線は谷折り。';
+  document.querySelectorAll('#g,button[data-g],#play,#lines').forEach(e=>e.disabled=fullOn);
+}
 addEventListener('resize',resize); resize(); setGamma(meta.gammaUse);
 renderer.setAnimationLoop(()=>{ if(playing){let g=gNow+dir*0.004; if(g<=0.02||g>=0.6){dir=-dir;} setGamma(g);} ctl.update(); renderer.render(scene,cam); });
 </script>

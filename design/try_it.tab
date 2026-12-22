@@ -1,0 +1,104 @@
+{
+ "title": "Try it",
+ "show": "world",
+ "format": "2.116",
+ "physics": 6,
+ "result": "simulated",
+ "place": "hallway",
+ "design": {
+  "fixed": true
+ },
+ "actors": {
+  "ken": {
+   "model": "man",
+   "at": [
+    -1100,
+    0,
+    0
+   ],
+   "facing": 0
+  }
+ },
+ "props": {
+  "plant": {
+   "model": "plant",
+   "at": [
+    -300,
+    650,
+    0
+   ]
+  },
+  "bag": {
+   "model": "backpack",
+   "at": [
+    650,
+    -350,
+    0
+   ],
+   "grams": "3 kg"
+  }
+ },
+ "camera": {
+  "from": [
+   28,
+   8
+  ],
+  "at": [
+   -250,
+   0,
+   950
+  ],
+  "span": 3400
+ },
+ "scenes": [
+  {
+   "title": "Step up",
+   "seconds": 12,
+   "steps": [
+    {
+     "t": 0.3,
+     "for": 3,
+     "actor": "ken",
+     "to": [
+      -380,
+      0,
+      0
+     ],
+     "facing": 0,
+     "button": "Step up"
+    },
+    {
+     "t": 3.4,
+     "for": 2.2,
+     "actor": "ken",
+     "to": [
+      0,
+      0,
+      205
+     ],
+     "facing": 0
+    },
+    {
+     "t": 5.8,
+     "for": 2,
+     "actor": "ken",
+     "pose": "wave",
+     "look": "camera"
+    },
+    {
+     "t": 8,
+     "for": 3.5,
+     "actor": "ken",
+     "to": [
+      -900,
+      0,
+      0
+     ],
+     "facing": 180,
+     "button": "Step off"
+    }
+   ]
+  }
+ ],
+ "outdated": true
+}

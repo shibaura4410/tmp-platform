@@ -1,0 +1,21 @@
+partdown 2
+part "Tie-down straps" {
+  material "Polyester webbing 25 mm" (density: 0.00138 g/mm3)
+  color "#2f4a6b"
+  made by sew
+  or made by glue
+  param band_h: length = 27.58 in 6..32.5 "1段の高さ（畳み具合。27.6で乗れる形、もっと大きくすると押して平らに畳める形）"
+  let dt = sqrt(1089.0000 - band_h * band_h)
+  let den = 144.264547 + dt * dt
+  let ux = -(144.264547 - dt * dt) / den
+  let uy = -2 * 12.011018 * dt / den
+  let uy_h = uy * band_h
+  let ux_h = ux * band_h
+  let ux_dt = ux * dt
+  let tdh = 82.5000 / band_h
+  // why: two 25 mm polyester straps with cam buckles, around the top board and under the base board, front to back, just outside the TMP's two ends; pulled tight, they keep the top board's grooves on the ridges, so a step near one edge can't lift the far edge off; loosen them to fold
+  let ztop = -3.110482 + dt - 176 * uy + 3 * tdh + 19.00
+  left_strap = tube(along: [[-218, -137.0, -5.61], [-218, -137.0, ztop], [-218, 137.0, ztop], [-218, 137.0, -5.61], [-218, -137.0, -5.61]], d: 3, bend: 4)
+  right_strap = tube(along: [[218, -137.0, -5.61], [218, -137.0, ztop], [218, 137.0, ztop], [218, 137.0, -5.61], [218, -137.0, -5.61]], d: 3, bend: 4)
+  frame home = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
