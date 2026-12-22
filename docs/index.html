@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TMPセル構造の台 ビューア</title>
+<style>
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#f4f2ee;color:#222}
+  #view{position:fixed;inset:0}
+  #panel{position:fixed;left:12px;right:12px;bottom:12px;max-width:520px;margin:auto;background:rgba(255,255,255,.92);border-radius:12px;padding:12px 16px;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+  h1{font-size:16px;margin:0 0 6px}
+  input[type=range]{width:100%}
+  .row{display:flex;justify-content:space-between;font-size:13px;margin-top:4px;gap:8px;flex-wrap:wrap}
+  .btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  button{font:inherit;font-size:13px;padding:5px 10px;border-radius:8px;border:1px solid #bbb;background:#fff;cursor:pointer}
+  #state{font-weight:600}
+  .ok{color:#1a7f37}.ng{color:#b3261e}
+  #note{font-size:11px;color:#666;margin-top:6px}
+  a{color:#0a58ca}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="panel">
+  <h1>TMPセル構造の台（70°・8セル）</h1>
+  <input id="g" type="range" min="0" max="1000" value="0">
+  <div class="row"><span>畳み具合 γ = <b id="gv"></b></span><span id="state"></span></div>
+  <div class="row"><span id="dims"></span></div>
+  <div class="btns">
+    <button data-g="0.01">平らに畳む</button>
+    <button data-g="0.26">境目 0.26</button>
+    <button data-g="0.37">使う形 0.37</button>
+    <button id="play">動かす</button>
+    <button id="lines">折り線を表示</button>
+  </div>
+  <div id="note">板の厚みは入れていない形です。赤い線は山折り、青い線は谷折り。<a href="cut_sheet.svg">板の形（実寸）</a> ・ <a href="panels.csv">板の一覧</a></div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const data = await (await fetch('frames.json')).json();
+const {meta, frames} = data; const G = meta.gammas; const NP = meta.types.length;
+const el = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(devicePixelRatio);
+el.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf4f2ee);
+const cam = new THREE.PerspectiveCamera(35, 1, 1, 10000); cam.up.set(0,0,1); cam.position.set(520,-760,520);
+const ctl = new OrbitControls(cam, renderer.domElement); ctl.target.set(0,0,90); ctl.update();
+scene.add(new THREE.HemisphereLight(0xffffff,0x998877,1.4));
+const dl = new THREE.DirectionalLight(0xffffff,1.6); dl.position.set(300,-500,800); scene.add(dl);
+const grid = new THREE.GridHelper(1000,20,0xbbbbbb,0xdddddd); grid.rotation.x=Math.PI/2; scene.add(grid);
+const pos = new Float32Array(NP*6*3), col = new Float32Array(NP*6*3);
+const pal = [[0.86,0.72,0.52],[0.80,0.64,0.44],[0.86,0.72,0.52],[0.80,0.64,0.44]];
+for(let i=0;i<NP;i++){const c=pal[meta.strips[i]].map(v=>meta.types[i]==='C'?v:v*0.88);for(let k=0;k<6;k++)col.set(c,(i*6+k)*3);}
+const geo = new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+const mesh = new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.8,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
+scene.add(mesh);
+const NC = meta.creases.length; const lpos = new Float32Array(NC*2*3), lcol = new Float32Array(NC*2*3);
+meta.creases.forEach((c,i)=>{const cc=c[4]==='M'?[0.8,0.1,0.1]:[0.1,0.25,0.85];lcol.set(cc,i*6);lcol.set(cc,i*6+3);});
+const lgeo = new THREE.BufferGeometry(); lgeo.setAttribute('position',new THREE.BufferAttribute(lpos,3)); lgeo.setAttribute('color',new THREE.BufferAttribute(lcol,3));
+const lines = new THREE.LineSegments(lgeo,new THREE.LineBasicMaterial({vertexColors:true})); lines.visible=false; scene.add(lines);
+const cur = new Float32Array(NP*12);
+function setGamma(g){
+  g=Math.min(Math.max(g,G[0]),G[G.length-1]);
+  let k=0; while(k<G.length-2 && G[k+1]<g) k++;
+  const t=(g-G[k])/(G[k+1]-G[k]); const A=frames[k],B=frames[k+1];
+  for(let j=0;j<NP*12;j++) cur[j]=A[j]+(B[j]-A[j])*t;
+  const tri=[0,1,2,0,2,3];
+  for(let i=0;i<NP;i++) for(let m=0;m<6;m++){const v=tri[m];pos[(i*6+m)*3]=cur[i*12+v*3];pos[(i*6+m)*3+1]=cur[i*12+v*3+1];pos[(i*6+m)*3+2]=cur[i*12+v*3+2];}
+  meta.creases.forEach((c,i)=>{const [a,ea,,]=c;const p=ea,q=(ea+1)%4;for(let d=0;d<3;d++){lpos[i*6+d]=cur[a*12+p*3+d];lpos[i*6+3+d]=cur[a*12+q*3+d];}});
+  geo.attributes.position.needsUpdate=true; geo.computeVertexNormals(); lgeo.attributes.position.needsUpdate=true;
+  let minz=Infinity; for(let j=2;j<NP*12;j+=3) minz=Math.min(minz,cur[j]); mesh.position.z=lines.position.z=-minz;
+  const e0=meta.ext[k],e1=meta.ext[k+1]; const lerp=(a,b)=>a+(b-a)*t;
+  document.getElementById('gv').textContent=g.toFixed(2);
+  document.getElementById('dims').textContent=`幅 ${lerp(e0[1],e1[1]).toFixed(0)} mm ・ 奥行き ${lerp(e0[2],e1[2]).toFixed(0)} mm ・ 高さ ${lerp(e0[3],e1[3]).toFixed(0)} mm（板の厚みなし）`;
+  const s=document.getElementById('state');
+  if(g>=meta.gammaCrit){s.textContent='上から押しても形を保つ側';s.className='ok';} else {s.textContent='上から押すと平らに畳める側';s.className='ng';}
+  document.getElementById('g').value=Math.round((g-G[0])/(G[G.length-1]-G[0])*1000);
+  gNow=g;
+}
+let gNow=meta.gammaUse;
+const sl=document.getElementById('g'); sl.oninput=()=>{playing=false;setGamma(G[0]+sl.value/1000*(G[G.length-1]-G[0]));};
+document.querySelectorAll('button[data-g]').forEach(b=>b.onclick=()=>{playing=false;setGamma(+b.dataset.g);});
+let playing=false,dir=-1; document.getElementById('play').onclick=()=>{playing=!playing;};
+document.getElementById('lines').onclick=()=>{lines.visible=!lines.visible;};
+function resize(){const w=el.clientWidth,h=el.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',resize); resize(); setGamma(meta.gammaUse);
+renderer.setAnimationLoop(()=>{ if(playing){let g=gNow+dir*0.004; if(g<=0.02||g>=0.6){dir=-dir;} setGamma(g);} ctl.update(); renderer.render(scene,cam); });
+</script>
+</body>
+</html>

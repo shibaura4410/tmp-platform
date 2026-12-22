@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="485.8mm" height="320.0mm" viewBox="0 0 485.8 320.0">
+<text x="10" y="16" font-size="9" font-family="sans-serif">TMPセル構造の台：板の形（実寸 mm、2.5mm合板、折り線のすき間込み）</text>
+<path d="M10.00,30.00 L47.46,30.00 L59.29,62.50 L10.00,62.50 Z" fill="none" stroke="#c00" stroke-width="0.3"/>
+<text x="10.0" y="74.5" font-size="7" font-family="sans-serif">板1  ×2 ＋裏返し×2</text>
+<text x="10.0" y="83.5" font-size="5.5" fill="#555" font-family="sans-serif">49.3×32.5 mm</text>
+<path d="M128.95,30.00 L171.89,30.00 L183.72,62.50 L140.78,62.50 Z" fill="none" stroke="#c00" stroke-width="0.3"/>
+<text x="128.95" y="74.5" font-size="7" font-family="sans-serif">板2  ×12 ＋裏返し×12</text>
+<text x="128.95" y="83.5" font-size="5.5" fill="#555" font-family="sans-serif">54.8×32.5 mm</text>
+<path d="M247.90,30.00 L346.85,30.00 L335.02,62.50 L259.73,62.50 Z" fill="none" stroke="#c00" stroke-width="0.3"/>
+<text x="247.9" y="74.5" font-size="7" font-family="sans-serif">板3  ×10 ＋裏返し×10</text>
+<text x="247.9" y="83.5" font-size="5.5" fill="#555" font-family="sans-serif">99.0×32.5 mm</text>
+<path d="M378.68,30.00 L421.62,30.00 L409.79,62.50 L366.85,62.50 Z" fill="none" stroke="#c00" stroke-width="0.3"/>
+<text x="366.85" y="74.5" font-size="7" font-family="sans-serif">板4  ×12 ＋裏返し×12</text>
+<text x="366.85" y="83.5" font-size="5.5" fill="#555" font-family="sans-serif">54.8×32.5 mm</text>
+<path d="M21.83,102.50 L96.76,102.50 L108.59,135.00 L10.00,135.00 Z" fill="none" stroke="#c00" stroke-width="0.3"/>
+<text x="10.0" y="147.0" font-size="7" font-family="sans-serif">板5  ×10 ＋裏返し×10</text>
+<text x="10.0" y="156.0" font-size="5.5" fill="#555" font-family="sans-serif">98.6×32.5 mm</text>
+<path d="M140.78,102.50 L178.24,102.50 L178.24,135.00 L128.95,135.00 Z" fill="none" stroke="#c00" stroke-width="0.3"/>
+<text x="128.95" y="147.0" font-size="7" font-family="sans-serif">板6  ×2 ＋裏返し×2</text>
+<text x="128.95" y="156.0" font-size="5.5" fill="#555" font-family="sans-serif">49.3×32.5 mm</text>
+<path d="M247.90,134.50 L285.54,134.50 L297.19,102.50 L247.90,102.50 Z" fill="none" stroke="#c00" stroke-width="0.3"/>
+<text x="247.9" y="146.5" font-size="7" font-family="sans-serif">板7  ×6 ＋裏返し×6</text>
+<text x="247.9" y="155.5" font-size="5.5" fill="#555" font-family="sans-serif">49.3×32.0 mm</text>
+<path d="M366.85,134.50 L409.79,134.50 L421.44,102.50 L378.50,102.50 Z" fill="none" stroke="#c00" stroke-width="0.3"/>
+<text x="366.85" y="146.5" font-size="7" font-family="sans-serif">板8  ×36 ＋裏返し×36</text>
+<text x="366.85" y="155.5" font-size="5.5" fill="#555" font-family="sans-serif">54.6×32.0 mm</text>
+<path d="M10.00,207.00 L108.59,207.00 L96.94,175.00 L21.65,175.00 Z" fill="none" stroke="#c00" stroke-width="0.3"/>
+<text x="10.0" y="219.0" font-size="7" font-family="sans-serif">板9  ×30 ＋裏返し×30</text>
+<text x="10.0" y="228.0" font-size="5.5" fill="#555" font-family="sans-serif">98.6×32.0 mm</text>
+<path d="M140.60,207.00 L183.54,207.00 L171.89,175.00 L128.95,175.00 Z" fill="none" stroke="#c00" stroke-width="0.3"/>
+<text x="128.95" y="219.0" font-size="7" font-family="sans-serif">板10  ×36 ＋裏返し×36</text>
+<text x="128.95" y="228.0" font-size="5.5" fill="#555" font-family="sans-serif">54.6×32.0 mm</text>
+<path d="M259.55,207.00 L334.84,207.00 L346.49,175.00 L247.90,175.00 Z" fill="none" stroke="#c00" stroke-width="0.3"/>
+<text x="247.9" y="219.0" font-size="7" font-family="sans-serif">板11  ×30 ＋裏返し×30</text>
+<text x="247.9" y="228.0" font-size="5.5" fill="#555" font-family="sans-serif">98.6×32.0 mm</text>
+<path d="M378.50,207.00 L416.14,207.00 L416.14,175.00 L366.85,175.00 Z" fill="none" stroke="#c00" stroke-width="0.3"/>
+<text x="366.85" y="219.0" font-size="7" font-family="sans-serif">板12  ×6 ＋裏返し×6</text>
+<text x="366.85" y="228.0" font-size="5.5" fill="#555" font-family="sans-serif">49.3×32.0 mm</text>
+<path d="M10.00,247.50 L59.47,247.50 L47.64,280.00 L10.00,280.00 Z" fill="none" stroke="#c00" stroke-width="0.3"/>
+<text x="10.0" y="292.0" font-size="7" font-family="sans-serif">板13  ×2 ＋裏返し×2</text>
+<text x="10.0" y="301.0" font-size="5.5" fill="#555" font-family="sans-serif">49.5×32.5 mm</text>
+<path d="M128.95,247.50 L178.43,247.50 L178.43,280.00 L140.78,280.00 Z" fill="none" stroke="#c00" stroke-width="0.3"/>
+<text x="128.95" y="292.0" font-size="7" font-family="sans-serif">板14  ×2 ＋裏返し×2</text>
+<text x="128.95" y="301.0" font-size="5.5" fill="#555" font-family="sans-serif">49.5×32.5 mm</text>
+<path d="M247.90,279.50 L297.19,279.50 L285.54,247.50 L247.90,247.50 Z" fill="none" stroke="#c00" stroke-width="0.3"/>
+<text x="247.9" y="291.5" font-size="7" font-family="sans-serif">板15  ×6 ＋裏返し×6</text>
+<text x="247.9" y="300.5" font-size="5.5" fill="#555" font-family="sans-serif">49.3×32.0 mm</text>
+<path d="M366.85,279.50 L416.15,279.50 L416.15,247.50 L378.50,247.50 Z" fill="none" stroke="#c00" stroke-width="0.3"/>
+<text x="366.85" y="291.5" font-size="7" font-family="sans-serif">板16  ×6 ＋裏返し×6</text>
+<text x="366.85" y="300.5" font-size="5.5" fill="#555" font-family="sans-serif">49.3×32.0 mm</text>
+</svg>
