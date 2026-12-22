@@ -62,10 +62,10 @@ function setGamma(g){
 
 // ---------- 完成形（板の厚み・上下の板・ベルト入り） ----------
 const CAT = {panel:[0.85,0.72,0.53], base:[0.70,0.55,0.38], top:[0.76,0.61,0.43], grip:[0.25,0.25,0.25], strap:[0.15,0.32,0.55]};
-let full = null;
+let full = null, fullTop = null;
 const stlGeo = await new Promise((res,rej)=>new STLLoader().load('model/tmp_platform.stl', res, undefined, rej));
 {
-  const src = stlGeo.attributes.position.array; const pos = new Float32Array(src.length), col = new Float32Array(src.length);
+  const isTop=[]; const src = stlGeo.attributes.position.array; const pos = new Float32Array(src.length), col = new Float32Array(src.length);
   for(let i=0;i<src.length;i+=9){
     for(let k=0;k<9;k+=3){ pos[i+k]=src[i+k]; pos[i+k+1]=src[i+k+1]; pos[i+k+2]=src[i+k+2]+DZ; }
     const cx=(pos[i]+pos[i+3]+pos[i+6])/3, cy=(pos[i+1]+pos[i+4]+pos[i+7])/3, cz=(pos[i+2]+pos[i+5]+pos[i+8])/3;
@@ -78,8 +78,12 @@ const stlGeo = await new Promise((res,rej)=>new STLLoader().load('model/tmp_plat
     else if(axis && cz>=193.1) c = CAT.top;
     else if(axis && cz<=12.7) c = CAT.base;
     for(let k=0;k<3;k++) col.set(c,i+k*3);
+    isTop.push(c===CAT.top||c===CAT.grip);
   }
-  full = addLayer(pos, col);
+  const nT=isTop.filter(Boolean).length, nR=isTop.length-nT;
+  const pT=new Float32Array(nT*9), cT=new Float32Array(nT*9), pR=new Float32Array(nR*9), cR=new Float32Array(nR*9);
+  let a=0,b=0; isTop.forEach((t,j)=>{ if(t){ pT.set(pos.subarray(j*9,j*9+9),a); cT.set(col.subarray(j*9,j*9+9),a); a+=9; } else { pR.set(pos.subarray(j*9,j*9+9),b); cR.set(col.subarray(j*9,j*9+9),b); b+=9; } });
+  full = addLayer(pR, cR); fullTop = addLayer(pT, cT);
 }
 $('legend').innerHTML = [['panel','TMPの板'],['base','下の板'],['top','天板'],['grip','滑り止め'],['strap','ベルト']]
   .map(([k,n])=>`<span><i style="background:rgb(${CAT[k].map(v=>v*255|0).join(',')})"></i>${n}</span>`).join('');
@@ -168,11 +172,11 @@ function setMeasure(on){
 if(!renderer) $('measure').disabled=true;
 
 // ---------- タブと画面の切り替え ----------
-let tab='model', fullOn=false, playing=false, dir=-1;
+let tab='model', fullOn=false, playing=false, dir=-1, hideTop=false;
 function apply(){
   const showFull = tab!=='model' || fullOn;
   setVisible(fold, tab==='model' && !fullOn); lines.visible = lines.visible && tab==='model' && !fullOn;
-  setVisible(full, showFull); setVisible(person, tab==='try'); setVisible(testLayer, tab==='test'); setVisible(arrow, tab==='test');
+  setVisible(full, showFull); setVisible(fullTop, showFull && !(tab==='test' && hideTop)); $('hideTop').classList.toggle('on',hideTop); setVisible(person, tab==='try'); setVisible(testLayer, tab==='test'); setVisible(arrow, tab==='test');
   for(const id of ['model','try','test','build','parts']) $('p-'+id).classList.toggle('hidden', id!==tab);
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
   $('full').textContent = fullOn ? '畳む動き' : '完成形'; $('full').classList.toggle('on', fullOn);
@@ -194,6 +198,7 @@ $('full').onclick=()=>{ fullOn=!fullOn; playing=false; apply(); };
 $('measure').onclick=()=>setMeasure(!measuring);
 $('tryPlay').onclick=()=>{ tryT=0; };
 $('tryReset').onclick=()=>{ tryT=-1; setPerson(-1000,0,0,0); $('tryNote').textContent=''; };
+$('hideTop').onclick=()=>{ hideTop=!hideTop; apply(); };
 document.querySelectorAll('button[data-load]').forEach(b=>b.onclick=()=>setArrow(+b.dataset.load));
 
 // ---------- 板の一覧 ----------
@@ -221,7 +226,7 @@ function draw2d(){
   if(!img || img.width!==W || img.height!==H){ img=ctx2.createImageData(W,H); zbuf=new Float32Array(W*H); }
   const px=img.data; for(let i=0;i<W*H;i++){ px[i*4]=244; px[i*4+1]=242; px[i*4+2]=238; px[i*4+3]=255; zbuf[i]=Infinity; }
   const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
-  const big = tab==='try'; const sc=Math.min(W,H)/(big?2800:900)*zoom, ox=W/2, oy=H*(big?0.55:0.45), zc0=big?700:100;
+  const big = tab==='try'; const sc=Math.min(W,H)/(big?2800:900)*zoom, ox=W/2, oy=H*(big?0.40:0.45), zc0=big?700:100;
   const L=[0.4,-0.5,0.77];
   const pr=(x,y,z)=>{ const x1=cy*x-sy*y, y1=sy*x+cy*y, zc=z-zc0; return [ox+x1*sc, oy-(cp*zc+sp*y1)*sc, cp*y1-sp*zc]; };
   for(const Ly of layers){ if(!Ly.mesh.visible) continue; const a=Ly.pos, c=Ly.col;
@@ -256,6 +261,6 @@ function tick(now){ const dt=Math.min(0.1,(now-last)/1000); last=now;
   if(playing && tab==='model' && !fullOn){ let g=gNow+dir*0.004; if(g<=0.02||g>=0.6) dir=-dir; setGamma(g); }
   tryStep(dt);
   if(renderer){ ctl.update(); renderer.render(scene,cam); }
-  else { const key=[tab,fullOn,gNow,yaw,pitch,zoom,lines.visible,tryT,arrow&&arrow.pos[0],cv2.width].join('|'); if(key!==lastKey||dirty){ lastKey=key; dirty=false; draw2d(); } }
+  else { const key=[tab,fullOn,hideTop,gNow,yaw,pitch,zoom,lines.visible,tryT,arrow&&arrow.pos[0],cv2.width].join('|'); if(key!==lastKey||dirty){ lastKey=key; dirty=false; draw2d(); } }
   requestAnimationFrame(tick); }
 requestAnimationFrame(tick);

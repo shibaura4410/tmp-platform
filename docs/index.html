@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TMPセル構造の台</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header>
@@ -53,8 +53,8 @@
     <tr><td>片足100 kg、支えの真上</td><td class="ok">約11.8</td><td>1.68 MPa</td></tr>
     <tr><td>片足150 kg、支えと支えの間</td><td class="ok">約4.6</td><td>4.35 MPa（角に集まる粗い値）</td></tr>
   </table>
-  <div class="btns"><button data-load="0">100 kgの位置を見る</button><button data-load="1">150 kgの位置を見る</button></div>
-  <p class="note">青い板が支え（折り目の山）、赤い矢印が足の位置です。支えを固い物として計算したので、実際はもっと低いかもしれません。布ヒンジの強さは入っていないので、人が乗る前に、まず1列だけ作って重さをかけて確かめてください。設計は詳しい人にも見てもらってください。</p>
+  <div class="btns"><button data-load="0">100 kgの位置を見る</button><button data-load="1">150 kgの位置を見る</button><button id="hideTop">天板を隠す</button></div>
+  <p class="note">青い板が支え（折り目の山、「天板を隠す」で見えます）、赤い矢印が足の位置です。支えを固い物として計算したので、実際はもっと低いかもしれません。布ヒンジの強さは入っていないので、人が乗る前に、まず1列だけ作って重さをかけて確かめてください。設計は詳しい人にも見てもらってください。</p>
 </section>
 
 <section class="panel hidden wide" id="p-build">
@@ -89,6 +89,6 @@
 
 <script>addEventListener("error",e=>{document.getElementById("err").textContent="表示エラー: "+(e.message||e.error)});addEventListener("unhandledrejection",e=>{document.getElementById("err").textContent="表示エラー: "+(e.reason&&e.reason.message||e.reason)});</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
