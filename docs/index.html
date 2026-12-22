@@ -21,6 +21,8 @@
 </head>
 <body>
 <div id="view"></div>
+<div id="err" style="position:fixed;top:12px;left:12px;right:12px;color:#b3261e;font-size:13px"></div>
+<script>addEventListener("error",e=>{document.getElementById("err").textContent="表示エラー: "+(e.message||e.error)});addEventListener("unhandledrejection",e=>{document.getElementById("err").textContent="表示エラー: "+(e.reason&&e.reason.message||e.reason)});</script>
 <div id="panel">
   <h1>TMPセル構造の台（70°・8セル）</h1>
   <input id="g" type="range" min="0" max="1000" value="0">
@@ -44,7 +46,7 @@ import {STLLoader} from 'three/addons/loaders/STLLoader.js';
 const data = await (await fetch('frames.json')).json();
 const {meta, frames} = data; const G = meta.gammas; const NP = meta.types.length;
 const el = document.getElementById('view');
-const renderer = new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(devicePixelRatio);
+let renderer; try{ renderer = new THREE.WebGLRenderer({antialias:true}); }catch(e){ document.getElementById('err').textContent='このブラウザでは3D表示（WebGL）が使えません。別のブラウザで開いてください。'; throw e; } renderer.setPixelRatio(devicePixelRatio);
 el.appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf4f2ee);
 const cam = new THREE.PerspectiveCamera(35, 1, 1, 10000); cam.up.set(0,0,1); cam.position.set(520,-760,520);
